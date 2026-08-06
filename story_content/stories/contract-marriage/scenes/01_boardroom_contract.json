@@ -1,0 +1,130 @@
+{
+  "slug": "boardroom_contract",
+  "episodeSlug": "ep_01",
+  "sceneType": "intro",
+  "orderIndex": 1,
+  "entryCondition": {},
+  "completionCondition": { "beatCompleted": "beat_contract_signed" },
+  "directorConfig": {
+    "location": "Arslan Holding toplantı odası, 34. kat, akşamüstü",
+    "participants": ["player", "kerem"],
+    "openingEmotion": "cold_tension",
+    "targetEmotion": "curiosity",
+    "endingEmotion": "shock",
+    "minimumTurns": 5,
+    "maximumTurns": 12,
+    "requiredBeats": ["beat_contract_presented", "beat_father_debt_revealed", "beat_contract_signed"],
+    "forbiddenReveals": ["kerem_childhood_connection", "contract_clause_two", "board_ultimatum"],
+    "nextSceneSlug": "elevator_aftermath",
+    "checkpointLabel": "Sözleşme"
+  },
+  "staticOpening": {
+    "narration": "Otuz dördüncü kat. Camın ardında şehir turuncuya dönmüş, içeride ise hiç kimse ışıkları açmamış. Masanın ucunda tek bir dosya duruyor. Kerem Arslan dosyaya değil, sana bakıyor.",
+    "messages": [
+      {
+        "characterSlug": "kerem",
+        "text": "Oturmayacak mısın? Ayakta duracaksan bu konuşma daha kısa sürer.",
+        "emotion": "neutral"
+      }
+    ],
+    "choices": [
+      { "id": "open_safe", "label": "Sandalyeyi çek, otur.", "tone": "safe", "inputType": "action" },
+      { "id": "open_bold", "label": "\"Ne istediğini söyle, sonra otururum.\"", "tone": "bold", "inputType": "dialogue" },
+      { "id": "open_unexpected", "label": "Dosyayı sen aç, okumaya başla.", "tone": "unexpected", "inputType": "action" }
+    ]
+  },
+  "beats": [
+    {
+      "slug": "beat_contract_presented",
+      "description": "Kerem bir yıllık anlaşmalı evlilik teklifini masaya koyar. Karşılığında şirketin oyuncunun ailesine açtığı davayı geri çekeceğini söyler.",
+      "priority": 100,
+      "isRequired": true,
+      "triggerCondition": { "sceneTurnNumber": { "gte": 1 } },
+      "effects": {
+        "setFlags": { "contract_offered": true },
+        "setEmotionalPhase": "guarded_attraction",
+        "addMemories": [
+          {
+            "memoryType": "world_event",
+            "content": "Kerem bir yıllık anlaşmalı evlilik teklif etti.",
+            "importance": 0.9,
+            "emotionalWeight": -0.2,
+            "visibilityScope": ["player", "kerem"]
+          }
+        ]
+      }
+    },
+    {
+      "slug": "beat_father_debt_revealed",
+      "description": "Kerem babanın bıraktığı borcun büyüklüğünü söyler. Bunu bir tehdit gibi değil, bir gerçek gibi söyler; asıl acıtan da budur.",
+      "priority": 90,
+      "isRequired": true,
+      "triggerCondition": {
+        "all": [
+          { "beatCompleted": "beat_contract_presented" },
+          { "sceneTurnNumber": { "gte": 3 } }
+        ]
+      },
+      "effects": {
+        "setFlags": { "father_debt_known": true },
+        "revealSecrets": ["father_debt"],
+        "metricChanges": { "kerem_resentment": 4 },
+        "addMemories": [
+          {
+            "memoryType": "revelation",
+            "content": "Babanın holdinge olan borcunu Kerem'den öğrendin.",
+            "importance": 1.0,
+            "emotionalWeight": -0.7,
+            "visibilityScope": ["player", "kerem"]
+          }
+        ]
+      }
+    },
+    {
+      "slug": "beat_contract_signed",
+      "description": "Oyuncu sözleşmeyi imzalar. İmza anında Kerem bir an gözlerini kaçırır; bu, oyuncunun ilk kez onda bir çatlak görmesidir.",
+      "priority": 80,
+      "isRequired": true,
+      "triggerCondition": {
+        "all": [
+          { "beatCompleted": "beat_father_debt_revealed" },
+          { "sceneTurnNumber": { "gte": 5 } }
+        ]
+      },
+      "effects": {
+        "setFlags": { "contract_signed": true },
+        "metricChanges": { "kerem_respect": 5, "kerem_attraction": 3 },
+        "openThreads": ["what_did_he_hide"],
+        "setEmotionalPhase": "uneasy_alliance",
+        "addMemories": [
+          {
+            "memoryType": "decision",
+            "content": "Sözleşmeyi imzaladın.",
+            "importance": 1.0,
+            "emotionalWeight": 0.1,
+            "visibilityScope": ["player", "kerem"]
+          }
+        ]
+      }
+    },
+    {
+      "slug": "beat_player_pushes_back",
+      "description": "Oyuncu şartları tartışır veya karşı bir talep koyar. Kerem bunu beklemiyordu.",
+      "priority": 50,
+      "isRequired": false,
+      "triggerCondition": { "beatCompleted": "beat_contract_presented" },
+      "effects": {
+        "metricChanges": { "kerem_respect": 6, "kerem_attraction": 2 },
+        "addMemories": [
+          {
+            "memoryType": "character_observation",
+            "content": "Kerem, korkutulmayı reddetmene saygı duydu.",
+            "importance": 0.7,
+            "emotionalWeight": 0.4,
+            "visibilityScope": ["player", "kerem"]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "secret-chapters-tooling",
+  "private": true,
+  "type": "module",
+  "description": "İçerik doğrulama, motor testleri ve simülasyon araçları (bağımlılıksız).",
+  "scripts": {
+    "test": "npm run test:engine && npm run validate:content && npm run simulate",
+    "test:engine": "node --experimental-strip-types --test \"supabase/tests/*.test.ts\"",
+    "validate:content": "node --experimental-strip-types scripts/validate_story_content.ts",
+    "simulate": "node --experimental-strip-types scripts/run_story_simulation.ts 20"
+  },
+  "engines": { "node": ">=22.6.0" }
+}

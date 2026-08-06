@@ -1,0 +1,167 @@
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../../../core/errors/failure.dart';
+import '../../domain/entities/story_turn.dart';
+import '../../domain/repositories/story_chat_repository.dart';
+import '../state/story_chat_state.dart';
+
+part 'story_chat_controller.g.dart';
+
+/// Hikâye ekranının tüm davranışı burada; widget'lar karar vermez.
+///
+/// Üç kritik kural:
+///  1. Aynı anda tek turn işlenir (çift gönderim yok).
+///  2. Idempotency anahtarı mesaj başına üretilir ve YENİDEN DENEMEDE korunur.
+///  3. Sunucu state'i istemciden ileriyse (başka cihaz) kullanıcıya sorulur,
+///     sessizce üzerine yazılmaz.
+@riverpod
+class StoryChatController extends _$StoryChatController {
+  final _uuid = const Uuid();
+
+  @override
+  Future<StoryChatState> build(String sessionId) async {
+    final repository = ref.read(storyChatRepositoryProvider);
+    final snapshot = await repository.getSession(sessionId);
+
+    return StoryChatState(
+      sessionId: snapshot.sessionId,
+      turnNumber: snapshot.turnNumber,
+      stateVersion: snapshot.stateVersion,
+      messages: snapshot.messages,
+      choices: snapshot.choices,
+      dailyRemaining: snapshot.dailyRemaining,
+    );
+  }
+
+  Future<void> sendInput(StoryTurnInput input) async {
+    final current = state.valueOrNull;
+    if (current == null || current.isGenerating) return;
+    if (input.text.trim().isEmpty) return;
+
+    final pendingId = _uuid.v4();
+    final idempotencyKey = _uuid.v4();
+
+    final optimistic = StoryMessage.player(
+      id: pendingId,
+      text: input.text.trim(),
+      inputType: input.type,
+      createdAt: DateTime.now(),
+    );
+
+    state = AsyncData(
+      current.copyWith(
+        messages: [...current.messages, optimistic],
+        choices: const [],
+        isGenerating: true,
+        failure: null,
+        pendingRetry: PendingTurn(input: input, idempotencyKey: idempotencyKey),
+      ),
+    );
+
+    await _dispatch(input, idempotencyKey, pendingId);
+  }
+
+  /// Aynı idempotency anahtarıyla tekrar dener — sunucu ikinci kez üretim yapmaz.
+  Future<void> retryLastTurn() async {
+    final current = state.valueOrNull;
+    final pending = current?.pendingRetry;
+    if (current == null || pending == null || current.isGenerating) return;
+
+    state = AsyncData(current.copyWith(isGenerating: true, failure: null));
+    await _dispatch(pending.input, pending.idempotencyKey, null);
+  }
+
+  Future<void> setDirectorMode(DirectorMode mode) async {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    state = AsyncData(current.copyWith(directorMode: mode));
+  }
+
+  /// "Bu anda kal" / "Hikâyeyi ilerlet" gibi kontroller: girdi olmadan turn.
+  Future<void> applyDirectorControl(DirectorMode mode) async {
+    final current = state.valueOrNull;
+    if (current == null || current.isGenerating) return;
+
+    state = AsyncData(current.copyWith(directorMode: mode));
+    await sendInput(
+      const StoryTurnInput(type: StoryInputType.directorAction, text: ''),
+    );
+  }
+
+  Future<void> pinMessage(String messageId) async {
+    final current = state.valueOrNull;
+    if (current == null) return;
+
+    await ref.read(storyChatRepositoryProvider).pinMessage(
+          sessionId: sessionId,
+          messageId: messageId,
+        );
+
+    state = AsyncData(
+      current.copyWith(
+        messages: [
+          for (final message in current.messages)
+            if (message.id == messageId) message.copyWith(isPinned: true) else message,
+        ],
+      ),
+    );
+  }
+
+  Future<void> _dispatch(
+    StoryTurnInput input,
+    String idempotencyKey,
+    String? optimisticId,
+  ) async {
+    final current = state.requireValue;
+
+    try {
+      final result = await ref.read(storyChatRepositoryProvider).sendTurn(
+            sessionId: sessionId,
+            input: input,
+            clientStateVersion: current.stateVersion,
+            idempotencyKey: idempotencyKey,
+            directorMode: current.directorMode,
+          );
+
+      state = AsyncData(
+        current.copyWith(
+          messages: [
+            for (final message in current.messages)
+              if (message.id == optimisticId)
+                message.copyWith(status: MessageStatus.sent)
+              else
+                message,
+            ...result.messages,
+          ],
+          choices: result.choices,
+          turnNumber: result.turnNumber,
+          stateVersion: result.stateVersion,
+          relationshipChanges: result.relationshipChanges,
+          checkpointBanner: result.checkpointCreated,
+          dailyRemaining: result.dailyRemaining,
+          isGenerating: false,
+          pendingRetry: null,
+          // Yönetmen kontrolü tek turn için geçerlidir.
+          directorMode: DirectorMode.automatic,
+        ),
+      );
+    } on AppFailure catch (failure) {
+      state = AsyncData(
+        current.copyWith(
+          isGenerating: false,
+          failure: failure,
+          messages: [
+            for (final message in current.messages)
+              if (message.id == optimisticId)
+                message.copyWith(status: MessageStatus.failed)
+              else
+                message,
+          ],
+          // Yeniden denenebilir hatalarda pendingRetry korunur.
+          pendingRetry: failure.isRetryable ? current.pendingRetry : null,
+        ),
+      );
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "slug": "elevator_aftermath",
+  "episodeSlug": "ep_01",
+  "sceneType": "dialogue",
+  "orderIndex": 2,
+  "entryCondition": { "flag": { "key": "contract_signed", "equals": true } },
+  "completionCondition": { "sceneTurnNumber": { "gte": 4 } },
+  "directorConfig": {
+    "location": "Otuz dört kat aşağı inen asansör",
+    "participants": ["player", "kerem"],
+    "openingEmotion": "numb",
+    "targetEmotion": "vulnerability",
+    "endingEmotion": "unfinished",
+    "minimumTurns": 4,
+    "maximumTurns": 8,
+    "requiredBeats": ["beat_first_crack"],
+    "forbiddenReveals": ["kerem_childhood_connection", "board_ultimatum"],
+    "nextSceneSlug": "family_dinner",
+    "checkpointLabel": "Asansör"
+  },
+  "staticOpening": {
+    "narration": "Kapılar kapanıyor. Kırk saniye. Aranızda bir metre ve az önce imzaladığın bir yıl var.",
+    "messages": [
+      { "characterSlug": "kerem", "text": "Yarın sabah dokuzda araba önünde olacak.", "emotion": "neutral" }
+    ],
+    "choices": [
+      { "id": "elev_safe", "label": "Başını salla, hiçbir şey söyleme.", "tone": "safe", "inputType": "action" },
+      { "id": "elev_bold", "label": "\"Bunu yapmak zorunda olmadığını ikimiz de biliyoruz.\"", "tone": "bold", "inputType": "dialogue" },
+      { "id": "elev_thought", "label": "Kendi düşünceni yaz.", "tone": "vulnerable", "inputType": "inner_thought" }
+    ]
+  },
+  "beats": [
+    {
+      "slug": "beat_first_crack",
+      "description": "Kapalı bir kutunun içinde, Kerem bir cümlelik gerçek bir şey söyler ve hemen ardından pişman olur.",
+      "priority": 100,
+      "isRequired": true,
+      "triggerCondition": { "sceneTurnNumber": { "gte": 2 } },
+      "effects": {
+        "metricChanges": { "kerem_trust": 4, "kerem_attraction": 4 },
+        "setEmotionalPhase": "reluctant_closeness",
+        "addMemories": [
+          {
+            "memoryType": "romantic_moment",
+            "content": "Asansörde Kerem bir an savunmasız kaldı ve hemen toparlandı.",
+            "importance": 0.8,
+            "emotionalWeight": 0.6,
+            "visibilityScope": ["player", "kerem"]
+          }
+        ]
+      }
+    }
+  ]
+}

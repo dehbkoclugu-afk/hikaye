@@ -1,0 +1,55 @@
+name: backend-ci
+
+on:
+  pull_request:
+    paths:
+      - "supabase/**"
+      - "scripts/**"
+      - "story_content/**"
+      - ".github/workflows/backend-ci.yml"
+  push:
+    branches: [main]
+
+jobs:
+  engine:
+    name: Hikâye motoru + içerik
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      # Motor testleri: canon, hafıza kapsamı, sahne geçişi, çıktı doğrulama.
+      - run: npm run test:engine
+
+      # İçerik: kırık referans, ulaşılamayan sahne, erken sır sızıntısı.
+      - run: npm run validate:content
+
+      # Simülasyon: 6 oyuncu kişiliği × 20 oyun, çıkmaz sahne ve finalsiz yol avı.
+      - run: npm run simulate
+
+  deno:
+    name: Edge Functions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v1
+        with:
+          deno-version: v2.x
+      - run: deno fmt --check supabase/functions
+      - run: deno lint supabase/functions
+      - run: deno check supabase/functions/story-turn/index.ts
+
+  database:
+    name: Migrations
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: supabase db start
+      - run: supabase db reset --debug
+      # RLS regresyonu: istemcinin yazamaması gereken tabloları doğrular.
+      - run: supabase test db

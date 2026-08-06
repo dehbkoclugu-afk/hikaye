@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "errorCodes": {
+    "UNAUTHENTICATED": 401,
+    "FORBIDDEN": 403,
+    "SESSION_NOT_FOUND": 404,
+    "SESSION_STATE_CONFLICT": 409,
+    "IDEMPOTENCY_IN_PROGRESS": 409,
+    "RATE_LIMITED": 429,
+    "DAILY_QUOTA_EXCEEDED": 402,
+    "INSUFFICIENT_CRYSTALS": 402,
+    "PREMIUM_REQUIRED": 402,
+    "CONTENT_BLOCKED": 422,
+    "INVALID_REQUEST": 400,
+    "AI_GENERATION_FAILED": 503,
+    "INTERNAL": 500
+  },
+  "directorModes": [
+    "automatic",
+    "stay_in_moment",
+    "progress_story",
+    "increase_tension",
+    "soften_tone"
+  ],
+  "inputTypes": ["dialogue", "action", "inner_thought", "choice", "director_action"],
+  "choiceTones": ["safe", "bold", "vulnerable", "unexpected"],
+  "featureFlags": [
+    "director_controls",
+    "advanced_memory",
+    "premium_model_turns",
+    "dynamic_scene_images",
+    "voice_messages",
+    "story_branching"
+  ],
+  "analyticsEvents": [
+    "app_opened", "onboarding_started", "onboarding_completed",
+    "story_impression", "story_detail_opened", "story_started",
+    "player_profile_created", "scene_started", "turn_sent", "turn_completed",
+    "turn_failed", "choice_selected", "custom_input_used",
+    "director_control_used", "memory_pinned", "memory_corrected",
+    "checkpoint_created", "branch_created", "scene_completed",
+    "episode_completed", "story_abandoned", "paywall_viewed",
+    "purchase_started", "purchase_completed", "purchase_failed",
+    "subscription_restored", "canon_issue_reported"
+  ]
+}
