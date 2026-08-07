@@ -1,8 +1,9 @@
 /// <reference lib="deno.ns" />
-import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { AppError } from "./http.ts";
 import { emptyRuntimeState, type StoryContext, type StoryDefinition } from "./story-engine/types.ts";
 import { relationshipsToMetrics } from "./story-engine/effect-applier.ts";
+import { one } from "./db.ts";
 
 /**
  * Turn için gereken TÜM veriyi tek yerde toplar.
@@ -133,7 +134,7 @@ export async function loadStoryContext(params: {
     },
     recentMessages: (messages.data ?? []).reverse().map((m) => ({
       role: m.role,
-      characterSlug: m.characters?.slug ?? null,
+      characterSlug: one<{ slug: string }>(m.characters)?.slug ?? null,
       content: m.content,
       messageType: m.message_type,
     })),

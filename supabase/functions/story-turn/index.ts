@@ -50,6 +50,7 @@ import { buildRepairInstruction, buildStoryPrompt } from "../_shared/prompts/pro
 import { generateStoryTurn, OpenAIError } from "../_shared/ai/openai-client.ts";
 import { loadModelConfig, selectModelTier } from "../_shared/ai/model-router.ts";
 import { decideSafety, moderateText, quickLocalCheck } from "../_shared/ai/moderation.ts";
+import { one } from "../_shared/db.ts";
 
 const INPUT_TYPES = ["dialogue", "action", "inner_thought", "choice", "director_action"];
 const DIRECTOR_MODES = [
@@ -120,7 +121,7 @@ Deno.serve(async (request) => {
       model: Deno.env.get("OPENAI_MODEL_MODERATION") ?? "omni-moderation-latest",
       text: body.input.text,
     });
-    const inputDecision = decideSafety(inputModeration, context.player.boundaries, "input");
+    const inputDecision = decideSafety(inputModeration, "input");
 
     if (inputDecision.action === "block" || inputDecision.action === "crisis") {
       await admin.from("moderation_events").insert({
@@ -270,7 +271,7 @@ Deno.serve(async (request) => {
       model: Deno.env.get("OPENAI_MODEL_MODERATION") ?? "omni-moderation-latest",
       text: outputText,
     });
-    const outputDecision = decideSafety(outputModeration, context.player.boundaries, "output");
+    const outputDecision = decideSafety(outputModeration, "output");
     if (outputDecision.action === "block" || outputDecision.action === "crisis") {
       validation = {
         output: safeFallbackOutput(canon),
@@ -508,7 +509,7 @@ async function buildTurnResponse(admin: ReturnType<typeof serviceClient>, sessio
     messages: (messages ?? [])
       .filter((m) => m.role === "character")
       .map((m) => ({
-        characterSlug: m.characters?.slug,
+        characterSlug: one<{ slug: string }>(m.characters)?.slug,
         text: m.content,
         emotion: m.metadata?.emotion ?? "neutral",
         gesture: m.metadata?.gesture ?? null,
@@ -521,17 +522,23 @@ async function enqueuePostTurnJobs(
   admin: ReturnType<typeof serviceClient>,
   job: { sessionId: string; turnId: string; turnNumber: number },
 ) {
-  // pgmq üzerinden: embedding üretimi her turn, sıkıştırma periyodik.
-  await admin.rpc("pgmq_send", {
-    queue_name: "memory_embedding",
-    msg: { sessionId: job.sessionId, turnId: job.turnId },
-  }).catch(() => {});
-
-  if (shouldCompactMemory(job.turnNumber)) {
+  // Kuyruk hatası turn'ü DÜŞÜRMEZ: sahne zaten kaydedildi, kullanıcı onu
+  // görmeli. PostgREST builder bir Promise değil "thenable"dır; .catch()
+  // çağrılamaz, bu yüzden try/catch ile sarılır.
+  try {
     await admin.rpc("pgmq_send", {
-      queue_name: "memory_compaction",
-      msg: { sessionId: job.sessionId, upToTurn: job.turnNumber },
-    }).catch(() => {});
+      queue_name: "memory_embedding",
+      msg: { sessionId: job.sessionId, turnId: job.turnId },
+    });
+
+    if (shouldCompactMemory(job.turnNumber)) {
+      await admin.rpc("pgmq_send", {
+        queue_name: "memory_compaction",
+        msg: { sessionId: job.sessionId, upToTurn: job.turnNumber },
+      });
+    }
+  } catch (error) {
+    console.warn(JSON.stringify({ event: "enqueue_failed", error: String(error) }));
   }
 }
 

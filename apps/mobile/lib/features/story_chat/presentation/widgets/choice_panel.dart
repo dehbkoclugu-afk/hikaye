@@ -66,8 +66,8 @@ class _ChoiceTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: tone.$2.withValues(alpha: 0.5)),
-          color: tone.$2.withValues(alpha: 0.08),
+          border: Border.all(color: tone.$2.withOpacity(0.5)),
+          color: tone.$2.withOpacity(0.08),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

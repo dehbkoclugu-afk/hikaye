@@ -69,7 +69,13 @@ Deno.serve(async (request) => {
       .select("id, slug, static_opening, episode_id")
       .eq("story_id", storyId)
       .eq("slug", story.entry_scene_slug)
-      .single();
+      .maybeSingle();
+
+    // İçerik import'u eksikse burada patlamalı: oyuncuya boş sahne açmaktansa
+    // hata döneriz. validate_story_content bunu zaten CI'da yakalar.
+    if (!entryScene) {
+      throw new AppError("INTERNAL", "Hikâyenin giriş sahnesi bulunamadı.");
+    }
 
     // Aynı hikâye için aktif oturum varsa yenisini açmayız; devam ettiririz.
     const { data: existing } = await admin
@@ -101,7 +107,11 @@ Deno.serve(async (request) => {
     if (error) throw error;
 
     // Statik açılışı mesaj olarak yaz (AI çağrısı yok).
-    const opening = entryScene.static_opening ?? {};
+    const opening = (entryScene.static_opening ?? {}) as {
+      narration?: string;
+      messages?: { characterSlug: string; text: string; emotion?: string }[];
+      choices?: unknown[];
+    };
     const rows = [];
     if (opening.narration) {
       rows.push({

@@ -19,6 +19,7 @@ import {
   serviceClient,
   userClient,
 } from "../_shared/http.ts";
+import { one, requireOne } from "../_shared/db.ts";
 
 const ACTIONS = ["pin", "unpin", "forget", "edit"];
 
@@ -104,7 +105,7 @@ async function buildJournal(userId: string, sessionId: string) {
     admin
       .from("story_secrets")
       .select("slug, truth, stories!inner(slug)")
-      .eq("stories.slug", session.stories.slug),
+      .eq("stories.slug", requireOne<{ slug: string }>(session.stories, "stories").slug),
   ]);
 
   const revealed: string[] = session.runtime_state?.revealedSecrets ?? [];
@@ -123,8 +124,8 @@ async function buildJournal(userId: string, sessionId: string) {
       .map(toJournalEntry),
 
     relationships: (relationships.data ?? []).map((r) => ({
-      characterSlug: r.characters.slug,
-      characterName: r.characters.base_profile?.name,
+      characterSlug: character(r).slug,
+      characterName: character(r).baseProfile?.name,
       // Ham sayı yerine bant: oyunlaştırma hissi romantik tonu bozar.
       trust: toBand(r.trust),
       attraction: toBand(r.attraction),
@@ -145,13 +146,28 @@ async function buildJournal(userId: string, sessionId: string) {
   };
 }
 
-function toJournalEntry(memory: Record<string, any>) {
+/** relationship_states satırındaki gömülü karakter kaydı. */
+function character(row: Record<string, unknown>): { slug: string; baseProfile?: { name?: string } } {
+  const embedded = one<{ slug: string; base_profile?: { name?: string } }>(row.characters);
+  return { slug: embedded?.slug ?? "", baseProfile: embedded?.base_profile };
+}
+
+interface MemoryRow {
+  id: string;
+  memory_type: string;
+  content: string;
+  is_user_pinned: boolean;
+  turn_number: number;
+  characters?: unknown;
+}
+
+function toJournalEntry(memory: MemoryRow) {
   return {
     id: memory.id,
     type: memory.memory_type,
     content: memory.content,
     isPinned: memory.is_user_pinned,
-    characterSlug: memory.characters?.slug ?? null,
+    characterSlug: one<{ slug: string }>(memory.characters)?.slug ?? null,
     turnNumber: memory.turn_number,
   };
 }

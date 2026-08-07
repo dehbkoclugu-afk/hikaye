@@ -11,7 +11,12 @@
     "import:dry": "node --experimental-strip-types scripts/import_story_content.ts --dry-run",
     "import": "node --experimental-strip-types scripts/import_story_content.ts",
     "evals:dry": "node --experimental-strip-types evals/run_evals.ts --dry-run",
-    "evals": "node --experimental-strip-types evals/run_evals.ts"
+    "evals": "node --experimental-strip-types evals/run_evals.ts",
+    "test:all": "npm test && npm run test:deno && npm run test:migrations",
+    "test:deno": "deno check supabase/functions/*/index.ts && deno lint",
+    "test:migrations": "bash scripts/test_migrations.sh"
   },
-  "engines": { "node": ">=22.6.0" }
+  "engines": {
+    "node": ">=22.6.0"
+  }
 }

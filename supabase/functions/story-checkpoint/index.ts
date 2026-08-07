@@ -15,6 +15,7 @@ import {
   requireAuthenticatedUser,
   serviceClient,
 } from "../_shared/http.ts";
+import { one } from "../_shared/db.ts";
 
 Deno.serve(async (request) => {
   const preflight = handleOptions(request);
@@ -56,16 +57,21 @@ Deno.serve(async (request) => {
           turnNumber: c.turn_number,
           label: c.label,
           isAuto: c.is_auto,
-          sceneSlug: c.scenes?.slug,
+          sceneSlug: one<{ slug: string }>(c.scenes)?.slug,
           createdAt: c.created_at,
         })),
-        branches: (branches.data ?? []).map((b) => ({
-          sessionId: b.child_session_id,
-          checkpointId: b.checkpoint_id,
-          label: b.story_sessions?.label,
-          turnNumber: b.story_sessions?.turn_number,
-          status: b.story_sessions?.status,
-        })),
+        branches: (branches.data ?? []).map((b) => {
+          const child = one<{ label: string; turn_number: number; status: string }>(
+            b.story_sessions,
+          );
+          return {
+            sessionId: b.child_session_id,
+            checkpointId: b.checkpoint_id,
+            label: child?.label,
+            turnNumber: child?.turn_number,
+            status: child?.status,
+          };
+        }),
       });
     }
 

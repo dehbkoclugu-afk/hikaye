@@ -76,7 +76,7 @@ class _InnerThought extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.4),
+            color: Theme.of(context).colorScheme.outline.withOpacity(0.4),
             style: BorderStyle.solid,
           ),
         ),

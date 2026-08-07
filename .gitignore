@@ -25,3 +25,7 @@ node_modules/
 .idea/
 .vscode/
 .DS_Store
+
+# deno
+deno.lock
+/node_modules/

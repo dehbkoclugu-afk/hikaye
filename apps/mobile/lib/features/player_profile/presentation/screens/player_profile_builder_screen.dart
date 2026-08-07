@@ -69,6 +69,23 @@ class _State extends ConsumerState<PlayerProfileBuilderScreen> {
     }
   }
 
+  /// Profil sunucuya bu şekilde gider. Alanların hepsi prompt'a girer:
+  /// `personality` karakterlerin sana nasıl tepki vereceğini, `boundaries`
+  /// sahnenin nasıl yazılacağını belirler.
+  Map<String, dynamic> buildProfilePayload() => {
+        'name': _nameController.text.trim(),
+        'pronouns': _pronouns,
+        if (_occupation != null && _occupation!.trim().isNotEmpty)
+          'occupation': _occupation!.trim(),
+        'personality': {'traits': _traits.toList()},
+        'boundaries': {
+          'romance_level': _romanceLevel,
+          'jealousy_level': _jealousyLevel,
+          'fade_to_black': _fadeToBlack,
+          'blocked_topics': _blockedTopics.toList(),
+        },
+      };
+
   Future<void> _submit() async {
     // TODO(sprint-1): player_profiles insert + story-start çağrısı,
     // ardından context.pushReplacement('/session/$sessionId').

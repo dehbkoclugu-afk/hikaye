@@ -82,22 +82,35 @@ repoya konmaz.
 
 ## Şu an ne çalışıyor?
 
+Hepsi bu repoda **çalıştırılarak** doğrulandı:
+
 | Parça | Durum |
 |---|---|
-| Hikâye motoru (canon, hafıza, beat, sahne) | çalışıyor, 34 test |
-| İçerik doğrulama + simülasyon | çalışıyor |
-| İçerik import (`--dry-run` ile doğrulandı) | yazıldı, DB'ye karşı çalıştırılmadı |
-| Migration + RLS + RPC | yazıldı, `supabase db reset` ile denenmedi |
-| RLS regresyon testleri (pgTAP) | yazıldı, `supabase test db` ile çalıştırılmadı |
-| Edge Functions (7 uç + kuyruk işçisi) | yazıldı, `deno check` yapılmadı |
-| Flutter katmanları + controller testleri | yazıldı, `flutter test` çalıştırılmadı |
-| Eval seti (dry-run tutarlılık kontrolü) | çalışıyor, 8 vaka |
-| Eval gerçek model koşusu | bağlanmadı (Sprint 7) |
-| Flutter ekranları: sohbet, keşif, profil, defter, paywall, zaman çizgisi | yazıldı, çalıştırılmadı |
+| Hikâye motoru (canon, hafıza, beat, sahne) | 34 test geçiyor |
+| İçerik doğrulama + 120 oyunluk simülasyon | temiz |
+| Eval seti tutarlılığı (8 vaka) | temiz |
+| Edge Functions — 8 fonksiyon | `deno check` + `deno lint` temiz |
+| Migration'lar (31 tablo, 24 policy, hepsinde RLS) | duman testi geçiyor |
+| Flutter — analyze | 0 hata, 0 uyarı |
+| Flutter — controller testleri | 7 test geçiyor |
 
-Bu ortamda Deno, Flutter ve Supabase CLI bulunmadığı için son dört satır
-doğrulanamadı. İlk yapılacak iş: `supabase start && supabase db reset`,
-`deno check supabase/functions/story-turn/index.ts`, `flutter test`.
+Henüz doğrulanmayanlar:
+
+| Parça | Neden |
+|---|---|
+| RLS regresyon testleri (pgTAP) | gömülü PostgreSQL'de pgTAP yok → `supabase test db` gerekir |
+| Embedding araması (pgvector) | gömülü dağıtımda yok, `<=>` vekillendi |
+| Gerçek model koşusu (eval) | OPENAI_API_KEY + Sprint 7 |
+| Uçtan uca bir turn | Supabase + OpenAI ile canlı ortam gerekir |
+
+```bash
+npm test            # motor + içerik + simülasyon + eval tutarlılığı
+npm run test:deno   # Edge Functions tip kontrolü + lint
+npm run test:migrations  # gömülü PostgreSQL ile şema duman testi
+npm run test:all    # üçü birden
+
+cd apps/mobile && dart run build_runner build && flutter analyze && flutter test
+```
 
 ## Yol haritası (özet)
 

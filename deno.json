@@ -1,0 +1,22 @@
+{
+  "nodeModulesDir": "auto",
+  "imports": {
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@^2.45.0"
+  },
+  "exclude": ["apps", "node_modules", "story_content", "evals/results"],
+  "lint": {
+    "include": ["supabase/functions"],
+    "rules": { "tags": ["recommended"] }
+  },
+  "fmt": {
+    "include": ["supabase/functions", "scripts", "evals"],
+    "lineWidth": 100,
+    "indentWidth": 2,
+    "semiColons": true
+  },
+  "tasks": {
+    "check": "deno check supabase/functions/*/index.ts",
+    "lint": "deno lint",
+    "fmt": "deno fmt --check"
+  }
+}

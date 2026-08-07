@@ -186,7 +186,7 @@ class _QuotaBanner extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      color: Colors.amber.withValues(alpha: 0.12),
+      color: Colors.amber.withOpacity(0.12),
       child: Text(
         'Bugün $remaining mesaj hakkın kaldı.',
         style: Theme.of(context).textTheme.bodySmall,

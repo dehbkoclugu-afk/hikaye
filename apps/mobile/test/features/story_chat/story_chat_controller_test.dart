@@ -17,7 +17,9 @@ void main() {
   late MockStoryChatRepository repository;
 
   setUpAll(() {
+    // mocktail any(named:) için her named argüman tipinin bir örneğini bilmeli.
     registerFallbackValue(const StoryTurnInput(type: StoryInputType.dialogue, text: ''));
+    registerFallbackValue(DirectorMode.automatic);
   });
 
   setUp(() {

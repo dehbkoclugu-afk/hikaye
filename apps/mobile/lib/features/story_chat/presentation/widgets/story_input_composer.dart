@@ -50,7 +50,7 @@ class _StoryInputComposerState extends State<StoryInputComposer> {
 
   @override
   Widget build(BuildContext context) {
-    final (_, __, hint) = _modes[_mode]!;
+    final hint = _modes[_mode]!.$3;
 
     return Padding(
       padding: EdgeInsets.only(

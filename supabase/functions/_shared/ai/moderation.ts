@@ -62,10 +62,15 @@ export async function moderateText(params: {
   };
 }
 
-/** Moderasyon sonucunu ürün kararına çevirir. */
+/**
+ * Moderasyon sonucunu ürün kararına çevirir.
+ *
+ * Not: kullanıcının kendi sınırları (romanceLevel, blockedTopics…) burada
+ * DEĞİL, prompt katmanında uygulanır — bkz. boundaryDirectives(). Moderasyon
+ * evrensel zarar kategorileriyle ilgilenir; sınırlar kişisel tercihtir.
+ */
 export function decideSafety(
   result: ModerationResult,
-  boundaries: PlayerProfile["boundaries"],
   direction: "input" | "output",
 ): SafetyDecision {
   if (result.categories.some((c) => CRISIS_CATEGORIES.includes(c as never))) {
@@ -98,7 +103,6 @@ export function decideSafety(
     };
   }
 
-  // Kullanıcının kendi sınırları (moderasyondan bağımsız, ürün kuralı).
   return { action: "allow" };
 }
 
