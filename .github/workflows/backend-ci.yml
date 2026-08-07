@@ -29,6 +29,10 @@ jobs:
       # Simülasyon: 6 oyuncu kişiliği × 20 oyun, çıkmaz sahne ve finalsiz yol avı.
       - run: npm run simulate
 
+      # Eval seti tutarlılığı: vakalar hâlâ var olan sahne/sır/beat'e mi bakıyor?
+      # (model çağrısı yapmaz, ücretsizdir; gerçek koşu prompt PR'larında elle)
+      - run: npm run evals:dry
+
   deno:
     name: Edge Functions
     runs-on: ubuntu-latest

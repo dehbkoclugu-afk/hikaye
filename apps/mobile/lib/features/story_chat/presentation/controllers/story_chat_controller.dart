@@ -79,6 +79,10 @@ class StoryChatController extends _$StoryChatController {
     await _dispatch(pending.input, pending.idempotencyKey, null);
   }
 
+  /// Sunucu state'i ileri gittiğinde (başka cihaz) güncel hâli yeniden yükler.
+  /// Kullanıcı onaylamadan çağrılmaz — yazdığı mesaj sessizce kaybolmamalı.
+  void reloadFromServer() => ref.invalidateSelf();
+
   Future<void> setDirectorMode(DirectorMode mode) async {
     final current = state.valueOrNull;
     if (current == null) return;

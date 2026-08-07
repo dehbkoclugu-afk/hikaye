@@ -57,8 +57,16 @@ Ayrıntı için `docs/architecture.md`.
 ## Geliştirme
 
 ```bash
-# içerik doğrulama + motor testleri (bağımlılık yok, Node 22+ type stripping)
+# motor testleri + içerik doğrulama + simülasyon + eval tutarlılığı
+# (bağımlılık yok, Node 22+ type stripping)
 npm test
+
+# tek tek
+npm run test:engine
+npm run validate:content
+npm run simulate
+npm run evals:dry
+npm run import:dry
 
 # supabase local
 supabase start
@@ -83,7 +91,9 @@ repoya konmaz.
 | RLS regresyon testleri (pgTAP) | yazıldı, `supabase test db` ile çalıştırılmadı |
 | Edge Functions (7 uç + kuyruk işçisi) | yazıldı, `deno check` yapılmadı |
 | Flutter katmanları + controller testleri | yazıldı, `flutter test` çalıştırılmadı |
-| Eval seti | 8 vaka tanımlı, runner yazılmadı |
+| Eval seti (dry-run tutarlılık kontrolü) | çalışıyor, 8 vaka |
+| Eval gerçek model koşusu | bağlanmadı (Sprint 7) |
+| Flutter ekranları: sohbet, keşif, profil, defter, paywall, zaman çizgisi | yazıldı, çalıştırılmadı |
 
 Bu ortamda Deno, Flutter ve Supabase CLI bulunmadığı için son dört satır
 doğrulanamadı. İlk yapılacak iş: `supabase start && supabase db reset`,

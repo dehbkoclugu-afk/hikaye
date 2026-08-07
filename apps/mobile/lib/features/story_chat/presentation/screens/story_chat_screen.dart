@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../app/router/app_router.dart';
 import '../../../../core/errors/failure.dart';
 import '../../domain/entities/story_turn.dart';
 import '../controllers/story_chat_controller.dart';
@@ -109,7 +111,7 @@ class StoryChatScreen extends ConsumerWidget {
               FilledButton(
                 onPressed: () {
                   Navigator.pop(context);
-                  controller.ref.invalidateSelf();
+                  controller.reloadFromServer();
                 },
                 child: const Text('Güncel hâlini yükle'),
               ),
@@ -119,7 +121,7 @@ class StoryChatScreen extends ConsumerWidget {
 
       case DailyQuotaFailure() || PremiumRequiredFailure() || InsufficientCrystalsFailure():
         // Paywall'ı hikâyenin ortasında değil, sahne sonunda göster.
-        Navigator.pushNamed(context, '/paywall', arguments: failure);
+        context.push(AppRoutes.paywall, extra: failure);
 
       case ContentBlockedFailure(:final isCrisisFlow):
         showDialog<void>(
@@ -129,7 +131,7 @@ class StoryChatScreen extends ConsumerWidget {
             actions: [
               if (isCrisisFlow)
                 TextButton(
-                  onPressed: () => Navigator.pushNamed(context, '/support'),
+                  onPressed: () => context.push(AppRoutes.support),
                   child: const Text('Destek kaynakları'),
                 ),
               FilledButton(

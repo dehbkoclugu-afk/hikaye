@@ -7,7 +7,7 @@
  *
  * node --experimental-strip-types scripts/run_story_simulation.ts [oyunSayısı]
  */
-import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { buildCanonContext } from "../supabase/functions/_shared/story-engine/canon-engine.ts";
@@ -21,6 +21,7 @@ import {
   type StoryDefinition,
   type StoryTurnOutput,
 } from "../supabase/functions/_shared/story-engine/types.ts";
+import { loadStoryDefinitionFromDisk } from "./lib/load_story.ts";
 
 const CONTENT_ROOT = join(import.meta.dirname!, "..", "story_content", "stories");
 const MAX_TURNS = 200;
@@ -39,70 +40,6 @@ interface SimulationFinding {
   persona: Persona;
   severity: "error" | "warning";
   message: string;
-}
-
-function loadStoryDefinition(dir: string): StoryDefinition {
-  const root = join(CONTENT_ROOT, dir);
-  const meta = JSON.parse(readFileSync(join(root, "story.json"), "utf8"));
-
-  const characters = readdirSync(join(root, "characters"))
-    .filter((f) => f.endsWith(".json"))
-    .map((f) => JSON.parse(readFileSync(join(root, "characters", f), "utf8")));
-
-  const sceneFiles = readdirSync(join(root, "scenes")).filter((f) => f.endsWith(".json"));
-  const rawScenes = sceneFiles.map((f) => JSON.parse(readFileSync(join(root, "scenes", f), "utf8")));
-
-  const secretsPath = join(root, "secrets.json");
-  const secrets = existsSync(secretsPath)
-    ? JSON.parse(readFileSync(secretsPath, "utf8")).map((s: any) => ({
-      slug: s.slug,
-      truth: s.truth,
-      knownBy: s.knownBy,
-      revealCondition: s.revealCondition,
-    }))
-    : [];
-
-  return {
-    slug: meta.slug,
-    version: meta.version,
-    metrics: meta.config?.metrics ?? [],
-    entrySceneSlug: meta.entrySceneSlug,
-    characters: characters.map((c) => ({
-      slug: c.slug,
-      role: c.role,
-      isRomanceRoute: c.isRomanceRoute,
-      baseProfile: c.baseProfile,
-      knowledgeScope: c.knowledgeScope ?? {},
-      behaviorRules: c.behaviorRules ?? {},
-    })),
-    scenes: rawScenes.map((s) => ({
-      slug: s.slug,
-      sceneType: s.sceneType,
-      orderIndex: s.orderIndex,
-      entryCondition: s.entryCondition ?? {},
-      completionCondition: s.completionCondition ?? {},
-      directorConfig: s.directorConfig,
-      staticOpening: s.staticOpening,
-    })).sort((a, b) => a.orderIndex - b.orderIndex),
-    beats: rawScenes.flatMap((s) =>
-      (s.beats ?? []).map((b: any) => ({
-        slug: b.slug,
-        sceneSlug: s.slug,
-        description: b.description,
-        triggerCondition: b.triggerCondition ?? {},
-        effects: b.effects ?? {},
-        priority: b.priority ?? 0,
-        isRequired: b.isRequired ?? false,
-      }))
-    ),
-    secrets,
-    endings: (meta.endings ?? []).map((e: any) => ({
-      slug: e.slug,
-      title: e.title,
-      condition: e.condition ?? {},
-      priority: e.priority ?? 0,
-    })),
-  };
 }
 
 /** Sahte model: canon'un izin verdiği şeyleri persona'ya göre önerir. */
@@ -330,7 +267,7 @@ const stories = readdirSync(CONTENT_ROOT, { withFileTypes: true })
 let totalErrors = 0;
 
 for (const dir of stories) {
-  const story = loadStoryDefinition(dir);
+  const story = loadStoryDefinitionFromDisk(join(CONTENT_ROOT, dir));
   console.log(`\n▸ ${story.slug} (${story.scenes.length} sahne, ${story.beats.length} beat)`);
 
   const seen = new Map<string, number>();
