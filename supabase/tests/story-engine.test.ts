@@ -15,7 +15,10 @@ import assert from "node:assert/strict";
 import { evaluateCondition } from "../functions/_shared/story-engine/condition-evaluator.ts";
 import { applyEffects, deriveIntimacyStage } from "../functions/_shared/story-engine/effect-applier.ts";
 import { resolveBeats } from "../functions/_shared/story-engine/beat-resolver.ts";
-import { resolveSceneTransition } from "../functions/_shared/story-engine/scene-resolver.ts";
+import {
+  pickNextScene,
+  resolveSceneTransition,
+} from "../functions/_shared/story-engine/scene-resolver.ts";
 import {
   detectSecretLeak,
   resolveCharacterKnowledge,
@@ -26,7 +29,12 @@ import {
   safeFallbackOutput,
   validateAgainstCanon,
 } from "../functions/_shared/story-engine/output-validator.ts";
-import { InvalidStoryOutputError, type StoryTurnOutput } from "../functions/_shared/story-engine/types.ts";
+import {
+  InvalidStoryOutputError,
+  type SceneDefinition,
+  type StoryDefinition,
+  type StoryTurnOutput,
+} from "../functions/_shared/story-engine/types.ts";
 import { parseStoryTurnOutput, SchemaValidationError } from "../functions/_shared/ai/schema.ts";
 import {
   buildFreeChatPrompt,
@@ -589,4 +597,70 @@ test("serbest sohbet promptu kullanıcı sınırlarını taşır", () => {
 
   assert.match(prompt.system, /Romantik yoğunluğu düşük tut/);
   assert.match(prompt.system, /hamilelik/);
+});
+
+// ── Dallanan hikâyeler ───────────────────────────────────────────────────────
+
+test("nextSceneOptions: koşulu sağlanan İLK aday seçilir", () => {
+  // Tek doğrusal yolda nextSceneSlug yeterli; rota seçimi olan hikâyelerde
+  // aynı sahneden farklı sahnelere gidilir.
+  const branchingScene: SceneDefinition = {
+    ...boardroomScene,
+    slug: "crossroads",
+    orderIndex: 1,
+    directorConfig: {
+      ...boardroomScene.directorConfig,
+      nextSceneSlug: null,
+      nextSceneOptions: ["route_a", "route_b"],
+    },
+  };
+
+  const routeA: SceneDefinition = {
+    ...boardroomScene,
+    slug: "route_a",
+    orderIndex: 2,
+    entryCondition: { flag: { key: "chose_a", equals: true } },
+  };
+  const routeB: SceneDefinition = {
+    ...boardroomScene,
+    slug: "route_b",
+    orderIndex: 2,
+    entryCondition: { flag: { key: "chose_b", equals: true } },
+  };
+
+  const branchingStory: StoryDefinition = {
+    ...story,
+    scenes: [branchingScene, routeA, routeB],
+  };
+
+  assert.equal(
+    pickNextScene(branchingStory, branchingScene, stateWith({ flags: { chose_b: true } }), 5),
+    "route_b",
+    "ikinci aday da seçilebilmeli — dizi sırası tek başına karar vermemeli",
+  );
+
+  assert.equal(
+    pickNextScene(branchingStory, branchingScene, stateWith({ flags: { chose_a: true } }), 5),
+    "route_a",
+  );
+
+  assert.equal(
+    pickNextScene(branchingStory, branchingScene, stateWith(), 5),
+    null,
+    "hiçbir rota seçilmediyse dallanma yapılmaz",
+  );
+});
+
+test("nextSceneSlug, nextSceneOptions'tan önce gelir", () => {
+  const scene: SceneDefinition = {
+    ...boardroomScene,
+    directorConfig: {
+      ...boardroomScene.directorConfig,
+      nextSceneSlug: "elevator_aftermath",
+      nextSceneOptions: ["boardroom_contract"],
+    },
+  };
+
+  const state = stateWith({ flags: { contract_signed: true } });
+  assert.equal(pickNextScene(story, scene, state, 5), "elevator_aftermath");
 });

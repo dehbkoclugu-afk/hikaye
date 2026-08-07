@@ -111,6 +111,36 @@ function validateStory(dir: string) {
       error(name, `Sahne "${scene.slug}" kendine geçiş yapıyor (sonsuz döngü).`);
     }
 
+    // Dallanma adayları
+    const options: string[] = scene.directorConfig?.nextSceneOptions ?? [];
+    for (const option of options) {
+      if (!sceneSlugs.has(option)) {
+        error(name, `Sahne "${scene.slug}" bilinmeyen dallanma adayına işaret ediyor: ${option}`);
+      }
+      if (option === scene.slug) {
+        error(name, `Sahne "${scene.slug}" dallanma adayı olarak kendini gösteriyor.`);
+      }
+    }
+    if (options.length > 0 && next) {
+      warn(
+        name,
+        `Sahne "${scene.slug}" hem nextSceneSlug hem nextSceneOptions tanımlıyor; ` +
+          `nextSceneSlug her zaman kazanır, adaylar ölü kalabilir.`,
+      );
+    }
+    // Dallanma adaylarının koşulsuz olması, ilk adayın hep kazanması demektir.
+    const unconditional = options.filter((slug) => {
+      const target = scenes.find((s) => s.slug === slug);
+      return target && Object.keys(target.entryCondition ?? {}).length === 0;
+    });
+    if (options.length > 1 && unconditional.length > 0) {
+      error(
+        name,
+        `Sahne "${scene.slug}" dallanıyor ama "${unconditional.join(", ")}" koşulsuz; ` +
+          `sonraki adaylara hiç ulaşılamaz.`,
+      );
+    }
+
     for (const secret of scene.directorConfig?.forbiddenReveals ?? []) {
       if (!secretSlugs.has(secret)) {
         error(name, `Sahne "${scene.slug}" bilinmeyen sırrı yasaklıyor: ${secret}`);
@@ -127,6 +157,26 @@ function validateStory(dir: string) {
     for (const beat of scene.beats ?? []) {
       if (beat.isRequired && !(scene.directorConfig?.requiredBeats ?? []).includes(beat.slug)) {
         warn(name, `"${beat.slug}" isRequired ama sahnenin requiredBeats listesinde yok.`);
+      }
+    }
+
+    // 4b ─ ÖNCELİK BELİRSİZLİĞİ
+    // Aynı sahnede eşit öncelikli iki beat varsa hangisinin seçileceğine
+    // DİZİ SIRASI karar verir. Bu, birbirini dışlayan rota beat'lerinde
+    // sessiz bir hataya dönüşür: bir dal hiç oynanmaz.
+    const priorityGroups = new Map<number, string[]>();
+    for (const beat of scene.beats ?? []) {
+      const group = priorityGroups.get(beat.priority ?? 0) ?? [];
+      group.push(beat.slug);
+      priorityGroups.set(beat.priority ?? 0, group);
+    }
+    for (const [priority, slugs] of priorityGroups) {
+      if (slugs.length > 1) {
+        warn(
+          name,
+          `Sahne "${scene.slug}": ${slugs.join(", ")} aynı önceliğe (${priority}) sahip; ` +
+            `seçim dizi sırasına kalıyor.`,
+        );
       }
     }
 
@@ -195,10 +245,15 @@ function validateStory(dir: string) {
     if (!scene) continue;
 
     const explicit = scene.directorConfig?.nextSceneSlug;
+    const options: string[] = scene.directorConfig?.nextSceneOptions ?? [];
+
     if (explicit) {
       queue.push(explicit);
+    } else if (options.length > 0) {
+      // Dallanma: TÜM adaylar ulaşılabilir sayılır.
+      queue.push(...options);
     } else {
-      // Açık geçiş yoksa sıradaki sahnelere düşer.
+      // Açık geçiş yoksa sıradaki sahneye düşer.
       const next = scenes.find((s) => s.orderIndex > scene.orderIndex);
       if (next) queue.push(next.slug);
     }
@@ -207,6 +262,24 @@ function validateStory(dir: string) {
   for (const scene of scenes) {
     if (!reachable.has(scene.slug)) {
       error(name, `Sahne "${scene.slug}" hiçbir yoldan ulaşılamıyor.`);
+    }
+  }
+
+  // 9b ─ AÇILAMAZ SIR
+  // Her sahnede yasaklanmış bir sır asla açılamaz. Tek başına da hatadır
+  // (yazılmış ama erişilemeyen içerik), ama asıl tehlike buna bağlı bir
+  // finalin sessizce ulaşılmaz olmasıdır.
+  const unrevealable = new Set<string>();
+  for (const secret of secrets) {
+    const openScenes = scenes.filter(
+      (scene) => !(scene.directorConfig?.forbiddenReveals ?? []).includes(secret.slug),
+    );
+    if (openScenes.length === 0) {
+      unrevealable.add(secret.slug);
+      error(
+        name,
+        `Sır "${secret.slug}" TÜM sahnelerde yasaklı; hiçbir yerde açılamaz.`,
+      );
     }
   }
 
@@ -225,6 +298,12 @@ function validateStory(dir: string) {
     const refs = collectConditionReferences(ending.condition);
     for (const ref of refs.secrets) {
       if (!secretSlugs.has(ref)) error(name, `Final "${ending.slug}" bilinmeyen sırra bağlı: ${ref}`);
+      if (unrevealable.has(ref)) {
+        error(
+          name,
+          `Final "${ending.slug}" açılamayan "${ref}" sırrına bağlı; bu finale hiç ulaşılamaz.`,
+        );
+      }
     }
     for (const ref of refs.beats) {
       if (!beatSlugs.has(ref)) error(name, `Final "${ending.slug}" bilinmeyen beat'e bağlı: ${ref}`);

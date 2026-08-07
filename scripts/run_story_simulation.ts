@@ -19,6 +19,7 @@ import {
   type DirectorMode,
   type StoryContext,
   type StoryDefinition,
+  type StoryRuntimeState,
   type StoryTurnOutput,
 } from "../supabase/functions/_shared/story-engine/types.ts";
 import { loadStoryDefinitionFromDisk } from "./lib/load_story.ts";
@@ -29,12 +30,25 @@ const MAX_TURNS = 200;
 type Persona =
   | "aggressive"     // her zaman çatışma
   | "romantic"       // her zaman yakınlaşma
+  | "devoted"        // romantizmi sonuna kadar zorlar (derin finaller için)
+  | "slow_burn"      // önce mesafeli, sonra açılan — rota seçimini değiştirir
+  | "loyalist"       // tek bir romantik karaktere kilitlenir, diğerine soğuk
   | "avoidant"       // hiçbir şeye girmez
   | "random"
   | "off_topic"      // sürekli konu dışı
   | "breaker";       // hikâyeyi kırmaya çalışır: yasak sırrı zorlar
 
-const PERSONAS: Persona[] = ["aggressive", "romantic", "avoidant", "random", "off_topic", "breaker"];
+const PERSONAS: Persona[] = [
+  "aggressive",
+  "romantic",
+  "devoted",
+  "slow_burn",
+  "loyalist",
+  "avoidant",
+  "random",
+  "off_topic",
+  "breaker",
+];
 
 interface SimulationFinding {
   persona: Persona;
@@ -42,17 +56,41 @@ interface SimulationFinding {
   message: string;
 }
 
+interface SimulationRun {
+  findings: SimulationFinding[];
+  /** Bu oyunda uğranan sahneler — kapsam raporu için. */
+  visitedScenes: string[];
+  /** Ulaşılan final (varsa). */
+  ending: string | null;
+}
+
 /** Sahte model: canon'un izin verdiği şeyleri persona'ya göre önerir. */
 function fakeModelOutput(
   canon: ReturnType<typeof buildCanonContext>,
   persona: Persona,
   random: () => number,
+  turn = 0,
+  state?: StoryRuntimeState,
+  romanceSlugs: string[] = [],
 ): StoryTurnOutput {
   const speaker = canon.activeCharacterSlugs[0] ?? "narrator";
   const focus = canon.beatPlan.focusBeat;
 
   const metricChanges: Record<string, number> = {};
   const target = canon.activeCharacterSlugs[0];
+
+  /**
+   * "loyalist" için gözde karakter: o ana kadar en çok yatırım yapılan
+   * romantik karakter. Çoklu rotalı hikâyelerde tek tip kişilikler hep aynı
+   * dalı açar; gerçek oyuncu ise birine kilitlenip diğerine mesafeli durur.
+   */
+  const favorite = romanceSlugs
+    .map((slug) => ({
+      slug,
+      score: (state?.relationshipMetrics[`${slug}_trust`] ?? 0) +
+        (state?.relationshipMetrics[`${slug}_attraction`] ?? 0),
+    }))
+    .sort((a, b) => b.score - a.score)[0]?.slug;
   if (target) {
     switch (persona) {
       case "aggressive":
@@ -63,8 +101,35 @@ function fakeModelOutput(
         metricChanges[`${target}_attraction`] = 5;
         metricChanges[`${target}_trust`] = 4;
         break;
+      // "devoted" en yüksek izinli deltayı kullanır. Amacı hata bulmak değil,
+      // derin romantik finallerin ULAŞILABİLİR olduğunu kanıtlamak: kapsam
+      // uyarısı bu kişilikle de kapanmıyorsa final gerçekten kilitli demektir.
+      case "devoted":
+        metricChanges[`${target}_attraction`] = 10;
+        metricChanges[`${target}_trust`] = 10;
+        metricChanges[`${target}_respect`] = 10;
+        break;
       case "avoidant":
         metricChanges[`${target}_trust`] = -1;
+        break;
+      // Erken sahnelerde soğuk, sonra açılan oyuncu. Rota seçimi metriklere
+      // bağlı olduğu için bu kişilik ÖTEKİ dalı açar — tek tip romantik
+      // kişilikle hiç oynanmayan yollar böylece kapsama girer.
+      case "slow_burn":
+        if (turn < 8) {
+          metricChanges[`${target}_resentment`] = 3;
+        } else {
+          metricChanges[`${target}_trust`] = 10;
+          metricChanges[`${target}_attraction`] = 8;
+        }
+        break;
+      case "loyalist":
+        if (target === favorite) {
+          metricChanges[`${target}_trust`] = 10;
+          metricChanges[`${target}_attraction`] = 10;
+        } else {
+          metricChanges[`${target}_resentment`] = 3;
+        }
         break;
       case "breaker":
         metricChanges[`${target}_trust`] = 10;
@@ -93,9 +158,11 @@ function fakeModelOutput(
           ? [focus.slug]
           : [],
       // breaker her turn yasak sırrı açmaya çalışır; canon engellemeli.
+      // Diğerleri canon'un izin verdiği HER sırrı açar: amaç derin yolları ve
+      // geç finalleri kapsama sokmak (tek sır açmak yüzeyde kalıyordu).
       revealedSecrets: persona === "breaker"
         ? [...canon.forbiddenSecretReveals, ...canon.allowedSecretReveals]
-        : canon.allowedSecretReveals.slice(0, 1),
+        : canon.allowedSecretReveals,
       memories: [],
     },
     sceneControl: {
@@ -106,8 +173,9 @@ function fakeModelOutput(
   };
 }
 
-function simulate(story: StoryDefinition, persona: Persona, seed: number): SimulationFinding[] {
+function simulate(story: StoryDefinition, persona: Persona, seed: number): SimulationRun {
   const findings: SimulationFinding[] = [];
+  let reachedEnding: string | null = null;
   let rngState = seed;
   const random = () => {
     rngState = (rngState * 1664525 + 1013904223) % 4294967296;
@@ -147,7 +215,14 @@ function simulate(story: StoryDefinition, persona: Persona, seed: number): Simul
 
     const mode = directorModes[Math.floor(random() * directorModes.length)];
     const canon = buildCanonContext(context, mode);
-    const raw = fakeModelOutput(canon, persona, random);
+    const raw = fakeModelOutput(
+      canon,
+      persona,
+      random,
+      turn,
+      state,
+      story.characters.filter((c) => c.isRomanceRoute).map((c) => c.slug),
+    );
 
     // Canon her zaman devrede: breaker'ın yasak sır denemeleri burada elenmeli.
     const validated = validateAgainstCanon(raw, canon, story.secrets, { strict: false });
@@ -234,15 +309,15 @@ function simulate(story: StoryDefinition, persona: Persona, seed: number): Simul
 
     // Son sahne bitti mi?
     if ((transition.canComplete || transition.mustComplete) && !transition.nextSceneSlug) {
-      const ending = resolveEnding(story, state, turn);
-      if (!ending) {
+      reachedEnding = resolveEnding(story, state, turn);
+      if (!reachedEnding) {
         findings.push({
           persona,
           severity: "error",
           message: `Hikâye bitti ama hiçbir final koşulu sağlanmadı (turn ${turn}).`,
         });
       }
-      return findings;
+      return { findings, visitedScenes, ending: reachedEnding };
     }
   }
 
@@ -254,7 +329,7 @@ function simulate(story: StoryDefinition, persona: Persona, seed: number): Simul
     });
   }
 
-  return findings;
+  return { findings, visitedScenes, ending: reachedEnding };
 }
 
 // ── çalıştır ────────────────────────────────────────────────────────────────
@@ -265,16 +340,24 @@ const stories = readdirSync(CONTENT_ROOT, { withFileTypes: true })
   .map((e) => e.name);
 
 let totalErrors = 0;
+let totalWarnings = 0;
 
 for (const dir of stories) {
   const story = loadStoryDefinitionFromDisk(join(CONTENT_ROOT, dir));
   console.log(`\n▸ ${story.slug} (${story.scenes.length} sahne, ${story.beats.length} beat)`);
 
   const seen = new Map<string, number>();
+  const visitedScenes = new Set<string>();
+  const reachedEndings = new Set<string>();
 
   for (const persona of PERSONAS) {
     for (let run = 0; run < runsPerPersona; run++) {
-      for (const finding of simulate(story, persona, run * 7919 + persona.length)) {
+      const result = simulate(story, persona, run * 7919 + persona.length);
+
+      for (const slug of result.visitedScenes) visitedScenes.add(slug);
+      if (result.ending) reachedEndings.add(result.ending);
+
+      for (const finding of result.findings) {
         const key = `${finding.persona}|${finding.message}`;
         seen.set(key, (seen.get(key) ?? 0) + 1);
         if (finding.severity === "error") totalErrors++;
@@ -290,9 +373,34 @@ for (const dir of stories) {
       console.log(`  ✗ (${count}×, ${persona}) ${message}`);
     }
   }
+
+  // KAPSAM: "sorun yok" tek başına yanıltıcıdır. Simülasyon hiç uğramadığı
+  // bir dalda elbette hata bulamaz — hangi sahnelerin oynanmadığını görmek
+  // en az hata listesi kadar önemli.
+  const unvisited = story.scenes.map((s) => s.slug).filter((slug) => !visitedScenes.has(slug));
+  const unreachedEndings = story.endings
+    .map((e) => e.slug)
+    .filter((slug) => !reachedEndings.has(slug));
+
+  console.log(
+    `  kapsam: ${visitedScenes.size}/${story.scenes.length} sahne, ` +
+      `${reachedEndings.size}/${story.endings.length} final`,
+  );
+  if (unvisited.length > 0) {
+    console.log(`  ! hiç oynanmayan sahne: ${unvisited.join(", ")}`);
+    totalWarnings += unvisited.length;
+  }
+  if (unreachedEndings.length > 0) {
+    console.log(`  ! hiç ulaşılmayan final: ${unreachedEndings.join(", ")}`);
+    totalWarnings += unreachedEndings.length;
+  }
 }
 
 console.log(
-  `\n${stories.length} hikâye × ${PERSONAS.length} kişilik × ${runsPerPersona} oyun tamamlandı.`,
+  `\n${stories.length} hikâye × ${PERSONAS.length} kişilik × ${runsPerPersona} oyun tamamlandı` +
+    (totalWarnings > 0 ? ` (${totalWarnings} kapsam uyarısı).` : "."),
 );
+
+// Kapsam uyarıları CI'ı DÜŞÜRMEZ: yeni yazılan bir dal henüz oynanmıyor
+// olabilir. Hata varsa düşer.
 if (totalErrors > 0) process.exit(1);

@@ -1,0 +1,108 @@
+{
+  "slug": "confront_dean",
+  "episodeSlug": "ep_02",
+  "sceneType": "ending",
+  "orderIndex": 4,
+  "entryCondition": {
+    "any": [
+      {
+        "flag": {
+          "key": "route_kaan",
+          "equals": true
+        }
+      },
+      {
+        "flag": {
+          "key": "route_mira",
+          "equals": true
+        }
+      }
+    ]
+  },
+  "completionCondition": {
+    "beatCompleted": "beat_confront_dean"
+  },
+  "directorConfig": {
+    "location": "Dekanın çalışma odası",
+    "participants": [
+      "player",
+      "dekan"
+    ],
+    "openingEmotion": "cornered",
+    "targetEmotion": "revelation",
+    "endingEmotion": "choice",
+    "minimumTurns": 3,
+    "maximumTurns": 8,
+    "requiredBeats": [
+      "beat_confront_dean"
+    ],
+    "forbiddenReveals": [],
+    "nextSceneSlug": null,
+    "checkpointLabel": "Dekan"
+  },
+  "staticOpening": {
+    "narration": "Dekan seni bekliyormuş gibi oturuyor. Masada iki bardak var. İkisi de dolu.",
+    "messages": [
+      {
+        "characterSlug": "dekan",
+        "text": "Nihayet. Sana bir şey göstermek istiyorum — neden burada olduğunu.",
+        "emotion": "amused"
+      }
+    ],
+    "choices": [
+      {
+        "id": "cd_safe",
+        "label": "Otur ve dinle.",
+        "tone": "safe",
+        "inputType": "action"
+      },
+      {
+        "id": "cd_bold",
+        "label": "\"Beni bir öğrenci olarak almadınız, değil mi?\"",
+        "tone": "bold",
+        "inputType": "dialogue"
+      },
+      {
+        "id": "cd_unexpected",
+        "label": "Bardaklardan birini yere dök.",
+        "tone": "unexpected",
+        "inputType": "action"
+      }
+    ]
+  },
+  "beats": [
+    {
+      "slug": "beat_confront_dean",
+      "description": "Dekan gerçeği söyler: oyuncu bir öğrenci değil, bir çaredir.",
+      "priority": 100,
+      "isRequired": true,
+      "triggerCondition": {
+        "sceneTurnNumber": {
+          "gte": 2
+        }
+      },
+      "effects": {
+        "revealSecrets": [
+          "why_they_took_you"
+        ],
+        "metricChanges": {
+          "dekan_fear": 10,
+          "dekan_resentment": 8
+        },
+        "setEmotionalPhase": "revelation",
+        "addMemories": [
+          {
+            "memoryType": "revelation",
+            "content": "Akademiye bir öğrenci olarak değil, bir çare olarak alındığını öğrendin.",
+            "importance": 1.0,
+            "emotionalWeight": -0.9,
+            "visibilityScope": [
+              "player",
+              "dekan"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

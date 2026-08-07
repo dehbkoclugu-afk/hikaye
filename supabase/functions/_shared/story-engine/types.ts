@@ -129,6 +129,15 @@ export interface SceneDefinition {
     requiredBeats: string[];
     forbiddenReveals: string[];
     nextSceneSlug?: string | null;
+    /**
+     * Dallanan hikâyeler için sıradaki sahne ADAYLARI.
+     *
+     * Tek doğrusal yolda `nextSceneSlug` yeterlidir. Ama oyuncu bir rota
+     * seçtiğinde (ör. "Kaan'ın tarafı" / "Mira'nın tarafı") aynı sahneden
+     * farklı sahnelere gidilir. Motor adayları sırayla dener ve
+     * `entryCondition`'ı sağlanan İLKİNİ seçer.
+     */
+    nextSceneOptions?: string[];
     checkpointLabel?: string;
   };
   staticOpening?: { narration?: string; messages?: unknown[] };

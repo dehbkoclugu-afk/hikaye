@@ -86,8 +86,8 @@ Hepsi bu repoda **çalıştırılarak** doğrulandı:
 
 | Parça | Durum |
 |---|---|
-| Hikâye motoru (canon, hafıza, beat, sahne) | 38 test geçiyor |
-| İçerik doğrulama + 120 oyunluk simülasyon | temiz |
+| Hikâye motoru (canon, hafıza, beat, sahne, dallanma) | 40 test geçiyor |
+| 2 hikâye: içerik doğrulama + 360 oyunluk simülasyon | temiz, tam kapsam |
 | Eval seti tutarlılığı (8 vaka) | temiz |
 | Edge Functions — 10 fonksiyon | `deno check` + `deno lint` temiz |
 | Migration'lar (32 tablo, 25 policy, hepsinde RLS) | duman testi geçiyor |

@@ -1,0 +1,111 @@
+{
+  "slug": "blood_pact",
+  "episodeSlug": "ep_02",
+  "sceneType": "confrontation",
+  "orderIndex": 3,
+  "entryCondition": {
+    "flag": {
+      "key": "route_kaan",
+      "equals": true
+    }
+  },
+  "completionCondition": {
+    "beatCompleted": "beat_kaan_opens"
+  },
+  "directorConfig": {
+    "location": "Kaan'ın kanadı, şafaktan önce",
+    "participants": [
+      "player",
+      "kaan"
+    ],
+    "openingEmotion": "obligation",
+    "targetEmotion": "unwanted_intimacy",
+    "endingEmotion": "shared_risk",
+    "minimumTurns": 4,
+    "maximumTurns": 10,
+    "requiredBeats": [
+      "beat_kaan_opens"
+    ],
+    "forbiddenReveals": [
+      "why_they_took_you",
+      "mira_plan"
+    ],
+    "nextSceneSlug": "confront_dean",
+    "checkpointLabel": "Kan Sözü"
+  },
+  "staticOpening": {
+    "narration": "Kaan'ın odasında ayna yok. Dört yüz yıl boyunca kendini görmemiş biriyle aynı odadasın.",
+    "messages": [
+      {
+        "characterSlug": "kaan",
+        "text": "Seni koruyorum. Bunu bir iyilik sanma.",
+        "emotion": "neutral"
+      }
+    ],
+    "choices": [
+      {
+        "id": "bp_safe",
+        "label": "\"Anladım.\"",
+        "tone": "safe",
+        "inputType": "dialogue"
+      },
+      {
+        "id": "bp_bold",
+        "label": "\"Beni neden aldıklarını biliyorsun.\"",
+        "tone": "bold",
+        "inputType": "dialogue"
+      },
+      {
+        "id": "bp_unexpected",
+        "label": "Odadaki tek sandalyeye otur ve bekle.",
+        "tone": "unexpected",
+        "inputType": "action"
+      }
+    ]
+  },
+  "beats": [
+    {
+      "slug": "beat_kaan_opens",
+      "description": "Kaan dört yüz yıldır kimseye söylemediği şeyi söyler: buraya nasıl geldiğini.",
+      "priority": 100,
+      "isRequired": true,
+      "triggerCondition": {
+        "all": [
+          {
+            "sceneTurnNumber": {
+              "gte": 3
+            }
+          },
+          {
+            "metric": {
+              "key": "kaan_trust",
+              "gte": 40
+            }
+          }
+        ]
+      },
+      "effects": {
+        "revealSecrets": [
+          "kaan_was_human"
+        ],
+        "metricChanges": {
+          "kaan_trust": 10,
+          "kaan_attraction": 8
+        },
+        "setEmotionalPhase": "shared_risk",
+        "addMemories": [
+          {
+            "memoryType": "revelation",
+            "content": "Kaan'ın da bir zamanlar insan olduğunu öğrendin.",
+            "importance": 1.0,
+            "emotionalWeight": 0.8,
+            "visibilityScope": [
+              "player",
+              "kaan"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

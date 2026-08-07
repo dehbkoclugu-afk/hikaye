@@ -173,6 +173,7 @@ function mapScene(s: Record<string, unknown>) {
       requiredBeats: (config.requiredBeats as string[]) ?? [],
       forbiddenReveals: (config.forbiddenReveals as string[]) ?? [],
       nextSceneSlug: (config.nextSceneSlug as string) ?? null,
+      nextSceneOptions: (config.nextSceneOptions as string[]) ?? [],
       checkpointLabel: config.checkpointLabel as string | undefined,
     },
     staticOpening: (s.static_opening ?? {}) as never,

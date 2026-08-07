@@ -51,8 +51,12 @@ export function resolveSceneTransition(params: {
 }
 
 /**
- * Sıradaki sahne: önce açık `nextSceneSlug`, yoksa entryCondition'ı sağlanan
- * ilk sahne (order_index sırasıyla). Hiçbiri yoksa final aranır.
+ * Sıradaki sahne, öncelik sırasıyla:
+ *   1. `nextSceneSlug` — açık ve tek hedef
+ *   2. `nextSceneOptions` — dallanma; entryCondition'ı sağlanan İLK aday
+ *   3. order_index sırasında entryCondition'ı sağlanan ilk sahne
+ *
+ * Hiçbiri yoksa null döner ve hikâye sonu aranır.
  */
 export function pickNextScene(
   story: StoryDefinition,
@@ -65,6 +69,15 @@ export function pickNextScene(
     const target = story.scenes.find((s) => s.slug === explicit);
     if (target && evaluateCondition(target.entryCondition, state, turnNumber)) {
       return target.slug;
+    }
+  }
+
+  // Dallanma: adaylar İÇERİK SIRASINDA denenir, order_index'e göre değil.
+  // Yazarın listede yazdığı sıra bir önceliktir.
+  for (const candidateSlug of scene.directorConfig.nextSceneOptions ?? []) {
+    const candidate = story.scenes.find((s) => s.slug === candidateSlug);
+    if (candidate && evaluateCondition(candidate.entryCondition, state, turnNumber)) {
+      return candidate.slug;
     }
   }
 

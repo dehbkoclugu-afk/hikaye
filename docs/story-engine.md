@@ -138,7 +138,38 @@ Ana yol ──┬── Aile yemeğinde Kerem'i savun   (session A)
 
 Kullanıcı "yanlış seçtim, ilerlemem gitti" durumunu asla yaşamaz.
 
-## 9. Bölüm dışı serbest sohbet
+## 9. Dallanan hikâyeler
+
+Tek doğrusal yolda `nextSceneSlug` yeterlidir. Oyuncu bir rota seçtiğinde
+(ör. "Kaan'ın tarafı" / "Mira'nın tarafı") aynı sahneden farklı sahnelere
+gidilir; bunun için `nextSceneOptions` vardır.
+
+Sıradaki sahne, öncelik sırasıyla:
+
+1. `nextSceneSlug` — açık ve tek hedef
+2. `nextSceneOptions` — adaylar **içerik sırasında** denenir, `entryCondition`'ı
+   sağlanan ilki seçilir
+3. `order_index` sırasında `entryCondition`'ı sağlanan ilk sahne
+
+### Rota seçimini ne belirlemeli?
+
+**Oyuncunun davranışı, dizi sırası değil.** İkinci hikâye yazılırken iki rota
+beat'i aynı önceliğe konmuştu; koşulları da aynı anda doğruydu. Sonuç: seçim
+sessizce dizi sırasına kaldı ve bir dal 120 simülasyon oyununda hiç oynanmadı.
+
+Doğru kurulum, rota beat'lerini metriğe bağlamaktır:
+
+```json
+{ "slug": "beat_side_mira",
+  "triggerCondition": { "all": [
+    { "not": { "flag": { "key": "route_kaan", "equals": true } } },
+    { "metric": { "key": "mira_trust", "gte": 10 } }
+  ]}}
+```
+
+Doğrulayıcı artık aynı sahnedeki eşit öncelikli beat'ler için uyarı verir.
+
+## 10. Bölüm dışı serbest sohbet
 
 Bölüm bitince karakter yok olmaz — ama serbest sohbet ana hikâyeyi de bozmaz.
 Bu ayrım `story-free-chat` ucunda uygulanır:
@@ -175,7 +206,7 @@ Bu sezgisel bir kontroldür, kanıt değil. Yanlış pozitifin bedeli tek bir
 yeniden yazma turu, yanlış negatifin bedeli sırrın sızmasıdır — bu yüzden
 hassasiyet tarafında hata yapıyoruz.
 
-## 10. Test katmanları
+## 11. Test katmanları
 
 | Katman | Ne yakalar | Komut |
 |---|---|---|
@@ -184,6 +215,23 @@ hassasiyet tarafında hata yapıyoruz.
 | Simülasyon | çıkmaz sahne, finalsiz yol, sahne döngüsü | `npm run simulate` |
 | Prompt evals | karakter tutarlılığı, ton, erken itiraf | (Sprint 7) |
 
-Simülasyon **AI çağrısı yapmaz**: 6 oyuncu kişiliğini (saldırgan, romantik,
-kaçınan, rastgele, konu dışı, hikâyeyi kırmaya çalışan) taklit eden sahte model
-kullanır. Yeni hikâye yazıldığında ilk çalıştırılacak araç budur.
+Simülasyon **AI çağrısı yapmaz**: 9 oyuncu kişiliğini taklit eden sahte model
+kullanır — saldırgan, romantik, adanmış, yavaş yanan, tek karaktere kilitlenen,
+kaçınan, rastgele, konu dışı, hikâyeyi kırmaya çalışan.
+
+### Kapsam raporu
+
+"0 sorun" tek başına yanıltıcıdır: simülasyon hiç uğramadığı bir dalda elbette
+hata bulamaz. Bu yüzden her koşu **hangi sahnelerin oynanmadığını ve hangi
+finallere ulaşılmadığını** da raporlar.
+
+Bu rapor iki gerçek hata ortaya çıkardı:
+
+1. Bir rota dalı hiç oynanmıyordu (eşit öncelikli beat'ler — yukarıda).
+2. `contract_marriage` içinde `kerem_childhood_connection` sırrı **üç sahnenin
+   üçünde de yasaklıydı**, dolayısıyla onu gerektiren `ending_stay` finaline
+   hiç ulaşılamıyordu. Doğrulayıcıya bu hata sınıfı için kural eklendi:
+   her sahnede yasaklanmış sır ve ona bağlı final artık hata verir.
+
+Kapsam uyarıları CI'ı düşürmez (yeni yazılan bir dal henüz oynanmıyor olabilir);
+hatalar düşürür.

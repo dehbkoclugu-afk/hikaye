@@ -1,0 +1,67 @@
+{
+  "slug": "dark_academy",
+  "version": 1,
+  "status": "published",
+  "ageRating": "17+",
+  "defaultLocale": "tr",
+  "entrySceneSlug": "arrival_gate",
+  "isPremium": true,
+  "freeEpisodeCount": 1,
+  "estimatedMinutes": 90,
+  "config": {
+    "metrics": ["trust", "attraction", "respect", "resentment", "fear"]
+  },
+  "localizations": {
+    "tr": {
+      "title": "Karanlık Akademi",
+      "description": "Halikarnas Akademisi'ne kabul edilen ilk insan sensin. Sorun şu ki kimse seni neden aldıklarını söylemiyor.",
+      "shortHook": "Burada insan olmak bir ayrıcalık değil. Bir menü.",
+      "tags": ["vampir akademisi", "düşmandan sevgiliye", "gizem", "iki rota"]
+    }
+  },
+  "episodes": [
+    { "slug": "ep_01", "orderIndex": 1, "title": "Kabul", "isFree": true, "unlockCostCrystals": 0 },
+    { "slug": "ep_02", "orderIndex": 2, "title": "Taraf Seç", "isFree": false, "unlockCostCrystals": 150 }
+  ],
+  "endings": [
+    {
+      "slug": "ending_kaan_bond",
+      "title": "Kan Bağı",
+      "summary": "Kaan'ın yanında kalırsın. Akademi bunu affetmez.",
+      "priority": 40,
+      "condition": {
+        "all": [
+          { "flag": { "key": "route_kaan", "equals": true } },
+          { "metric": { "key": "kaan_trust", "gte": 50 } },
+          { "secretRevealed": "why_they_took_you" }
+        ]
+      }
+    },
+    {
+      "slug": "ending_mira_escape",
+      "title": "Kaçış",
+      "summary": "Mira ile duvarların dışına çıkarsın.",
+      "priority": 40,
+      "condition": {
+        "all": [
+          { "flag": { "key": "route_mira", "equals": true } },
+          { "metric": { "key": "mira_trust", "gte": 50 } }
+        ]
+      }
+    },
+    {
+      "slug": "ending_alone",
+      "title": "Kendi Kanın",
+      "summary": "Kimseye yaslanmadan çıkarsın. Kimse seni beklemiyor.",
+      "priority": 20,
+      "condition": { "not": { "secretRevealed": "why_they_took_you" } }
+    },
+    {
+      "slug": "ending_absorbed",
+      "title": "Menüye Girdin",
+      "summary": "Akademi kazandı.",
+      "priority": 10,
+      "condition": { "always": true }
+    }
+  ]
+}
