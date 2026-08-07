@@ -165,7 +165,7 @@ GoRouter createRouter() {
           child: PaywallScreen(trigger: state.extra as AppFailure?),
         ),
       ),
-      // TODO(sprint-2): onboarding, support (kriz kaynakları), crystalStore
+      // TODO(sprint-2): onboarding, crystalStore
     ],
   );
 }
