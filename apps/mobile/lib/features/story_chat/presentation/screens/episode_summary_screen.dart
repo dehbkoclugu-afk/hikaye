@@ -65,7 +65,7 @@ class EpisodeSummaryScreen extends ConsumerWidget {
               icon: Icons.chat_bubble_outline,
               title: 'Bölüm hakkında konuş',
               subtitle: 'Serbest sohbet. Ana hikâyeyi değiştirmez.',
-              onTap: () => context.push(AppRoutes.freeChatPath(sessionId)),
+              onTap: () => context.push(AppRoutes.freeChatPickerPath(sessionId)),
             ),
 
             _Option(

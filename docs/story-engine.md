@@ -138,7 +138,44 @@ Ana yol ──┬── Aile yemeğinde Kerem'i savun   (session A)
 
 Kullanıcı "yanlış seçtim, ilerlemem gitti" durumunu asla yaşamaz.
 
-## 9. Test katmanları
+## 9. Bölüm dışı serbest sohbet
+
+Bölüm bitince karakter yok olmaz — ama serbest sohbet ana hikâyeyi de bozmaz.
+Bu ayrım `story-free-chat` ucunda uygulanır:
+
+| | Sahne turn'ü | Serbest sohbet |
+|---|---|---|
+| `runtime_state` | değişir | **değişmez** |
+| beat / sır / metrik | değişebilir | **değişmez** |
+| mesaj tablosu | `story_messages` | `free_chat_messages` |
+| çıktı biçimi | structured JSON | düz metin |
+| model katmanı | standard/premium | economy |
+| perspektif sınırı | uygulanır | **aynen uygulanır** |
+
+Mesajların ayrı tabloda tutulması şart: `story_messages`'a yazsaydık turn
+hattının "son 12 mesaj" penceresine sızar ve sahne anlatımını kirletirdi.
+
+Perspektif sınırı burada da geçerlidir; aksi hâlde kullanıcı hikâyede kapalı
+olan bilgiyi sohbette sorup öğrenir ve sahnedeki tüm canon koruması
+anlamsızlaşır.
+
+### Sızıntı tespitinde Türkçeye özgü iki düzeltme
+
+`detectSecretLeak` başta tam kelime eşleşmesi yapıyordu. Serbest sohbet testi
+iki açık ortaya çıkardı:
+
+1. **Sondan eklemeli dil.** Sır metninde "tanır" geçerken karakter
+   "tanıyorum" der. Artık kelime kökü (ilk 4 harf) ile eşleştiriliyor.
+2. **Birinci tekil konuşma.** Sır metni "Kerem oyuncuyu tanır" derken cevap
+   "seni tanıyorum" olur; karakterin kendi adı hiç geçmez ve eşleşme oranı
+   haksız yere düşer. `ignoreWords` ile karakter adları anahtar kelime
+   kümesinden çıkarılıyor.
+
+Bu sezgisel bir kontroldür, kanıt değil. Yanlış pozitifin bedeli tek bir
+yeniden yazma turu, yanlış negatifin bedeli sırrın sızmasıdır — bu yüzden
+hassasiyet tarafında hata yapıyoruz.
+
+## 10. Test katmanları
 
 | Katman | Ne yakalar | Komut |
 |---|---|---|

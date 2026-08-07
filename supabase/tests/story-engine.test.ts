@@ -28,6 +28,10 @@ import {
 } from "../functions/_shared/story-engine/output-validator.ts";
 import { InvalidStoryOutputError, type StoryTurnOutput } from "../functions/_shared/story-engine/types.ts";
 import { parseStoryTurnOutput, SchemaValidationError } from "../functions/_shared/ai/schema.ts";
+import {
+  buildFreeChatPrompt,
+  validateFreeChatReply,
+} from "../functions/_shared/prompts/free-chat-prompt.ts";
 import { selectModelTier, estimateCostUsd } from "../functions/_shared/ai/model-router.ts";
 
 import {
@@ -501,4 +505,88 @@ test("cache'lenmiş token maliyeti indirimli hesaplanır", () => {
   });
   // 100k taze * 10$/M + 900k cache * 1$/M = 1 + 0.9
   assert.equal(cost, 1.9);
+});
+
+// ── Serbest sohbet (bölüm dışı) ──────────────────────────────────────────────
+
+test("serbest sohbette açılmamış sır sızarsa yakalanır", () => {
+  // Ürün riski: kullanıcı hikâyede kapalı olan bilgiyi sohbette sorup
+  // öğrenirse, sahnedeki tüm canon koruması anlamsızlaşır.
+  const result = validateFreeChatReply({
+    reply: "Aslında seni çocukluğundan tanıyorum, cenazede görmüştüm ve unutmadım.",
+    secrets,
+    state: stateWith(),
+    detectLeak: detectSecretLeak,
+  });
+
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.leakedSecrets, ["kerem_childhood_connection"]);
+});
+
+test("açığa çıkmış sır serbest sohbette konuşulabilir", () => {
+  const result = validateFreeChatReply({
+    reply: "Aslında seni çocukluğundan tanıyorum, cenazede görmüştüm ve unutmadım.",
+    secrets,
+    state: stateWith({ revealedSecrets: ["kerem_childhood_connection"] }),
+    detectLeak: detectSecretLeak,
+  });
+
+  assert.equal(result.ok, true);
+});
+
+test("serbest sohbet promptu karakterin bilmediğini içermez", () => {
+  const prompt = buildFreeChatPrompt({
+    character: kerem,
+    knowledge: [
+      { kind: "memory", content: "Elif kahve içmiyor.", source: "m1" },
+    ],
+    memories: [memory({ content: "Elif yarın gitmeyi planlıyor.", visibilityScope: ["player"] })],
+    relationship: null,
+    player: {
+      name: "Elif",
+      pronouns: "o",
+      personality: {},
+      boundaries: { fadeToBlack: true },
+    },
+    state: stateWith(),
+    secrets,
+    history: [],
+    playerMessage: "Nasılsın?",
+    locale: "tr",
+    episodeTitle: "Sözleşme",
+  });
+
+  // Açılmamış sırlar açıkça yasaklanmalı.
+  assert.match(prompt.developer, /AÇIKLAYAMAZSIN/);
+  assert.match(prompt.developer, /kerem_childhood_connection/);
+
+  // Karakterin hikâyeyi ilerletmemesi system katmanında yazılı olmalı.
+  assert.match(prompt.system, /İLERLETMEZSİN/);
+
+  // Bağımlılık manipülasyonu açıkça yasaklı.
+  assert.match(prompt.system, /bırakmaması için duygusal baskı/);
+});
+
+test("serbest sohbet promptu kullanıcı sınırlarını taşır", () => {
+  const prompt = buildFreeChatPrompt({
+    character: kerem,
+    knowledge: [],
+    memories: [],
+    relationship: null,
+    player: {
+      name: "Elif",
+      pronouns: "o",
+      personality: {},
+      boundaries: { romanceLevel: "low", blockedTopics: ["hamilelik"] },
+    },
+    state: stateWith(),
+    secrets: [],
+    history: [],
+    playerMessage: "Merhaba",
+    locale: "tr",
+    episodeTitle: "Sözleşme",
+  });
+
+  assert.match(prompt.system, /Romantik yoğunluğu düşük tut/);
+  assert.match(prompt.system, /hamilelik/);
 });

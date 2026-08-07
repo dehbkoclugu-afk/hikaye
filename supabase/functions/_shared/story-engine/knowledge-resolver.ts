@@ -94,31 +94,65 @@ export function canRevealSecret(params: {
   return evaluate(secret.revealCondition, state, turnNumber);
 }
 
-/** Metin içinde sızdırılmaması gereken sır anahtar kelimeleri var mı? */
+/**
+ * Metin içinde sızdırılmaması gereken sır anahtar kelimeleri var mı?
+ *
+ * İki Türkçeye özgü zorluk var:
+ *
+ * 1. Sondan eklemeli dil. Sır metninde "tanır" geçerken karakter
+ *    "tanıyorum" der; tam eşleşme kaçırır. Bu yüzden kelime KÖKÜ ile
+ *    (ilk 4 harf) eşleştiriyoruz.
+ *
+ * 2. Serbest sohbette karakter BİRİNCİ TEKİL konuşur ve kendi adını
+ *    söylemez. Sır metni "Kerem oyuncuyu tanır" derken cevap "seni
+ *    tanıyorum" olur — isimler eşleşmeyi düşürür. Bu yüzden `ignoreWords`
+ *    ile karakter adları anahtar kelime kümesinden çıkarılır.
+ *
+ * Bu bir sezgisel kontroldür, kanıt değil: yanlış pozitifin bedeli tek bir
+ * yeniden yazma turudur, yanlış negatifin bedeli ise sırrın sızmasıdır.
+ * Bu yüzden hassasiyet tarafında hata yapmayı tercih ediyoruz.
+ */
 export function detectSecretLeak(
   text: string,
   secrets: SecretDefinition[],
   hiddenSlugs: string[],
+  options: { ignoreWords?: string[] } = {},
 ): string[] {
   const lowered = text.toLocaleLowerCase("tr");
+  const ignore = new Set(
+    (options.ignoreWords ?? []).map((w) => stem(w.toLocaleLowerCase("tr"))),
+  );
   const leaked: string[] = [];
 
   for (const secret of secrets) {
     if (!hiddenSlugs.includes(secret.slug)) continue;
-    const keywords = extractKeywords(secret.truth);
-    // Sırrın anahtar kelimelerinin çoğunluğu aynı metinde geçiyorsa şüpheli.
+
+    const keywords = extractKeywords(secret.truth).filter((k) => !ignore.has(k));
+    if (keywords.length === 0) continue;
+
     const hits = keywords.filter((k) => lowered.includes(k)).length;
-    if (keywords.length > 0 && hits / keywords.length >= 0.6) {
+    if (hits / keywords.length >= LEAK_THRESHOLD) {
       leaked.push(secret.slug);
     }
   }
   return leaked;
 }
 
+export const LEAK_THRESHOLD = 0.6;
+const STEM_LENGTH = 4;
+
 function extractKeywords(truth: string): string[] {
-  return truth
-    .toLocaleLowerCase("tr")
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter((word) => word.length >= 5)
-    .slice(0, 6);
+  return [
+    ...new Set(
+      truth
+        .toLocaleLowerCase("tr")
+        .split(/[^\p{L}\p{N}]+/u)
+        .filter((word) => word.length >= 5)
+        .map(stem),
+    ),
+  ].slice(0, 6);
+}
+
+function stem(word: string): string {
+  return word.slice(0, STEM_LENGTH);
 }

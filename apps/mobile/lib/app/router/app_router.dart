@@ -6,6 +6,8 @@ import '../../core/errors/failure.dart';
 import '../../features/auth/presentation/screens/age_gate_screen.dart';
 import '../../features/auth/presentation/screens/auth_screen.dart';
 import '../../features/checkpoints/presentation/screens/branch_timeline_screen.dart';
+import '../../features/free_chat/presentation/screens/free_chat_picker_screen.dart';
+import '../../features/free_chat/presentation/screens/free_chat_screen.dart';
 import '../../features/discovery/presentation/screens/discovery_screen.dart';
 import '../../features/paywall/presentation/screens/paywall_screen.dart';
 import '../../features/player_profile/presentation/screens/player_profile_builder_screen.dart';
@@ -30,7 +32,8 @@ abstract final class AppRoutes {
   static const session = '/session/:sessionId';
   static const journal = '/session/:sessionId/journal';
   static const timeline = '/session/:sessionId/timeline';
-  static const freeChat = '/session/:sessionId/chat';
+  static const freeChatPicker = '/session/:sessionId/chat';
+  static const freeChat = '/session/:sessionId/chat/:characterSlug';
   static const episodeSummary = '/session/:sessionId/summary';
   static const paywall = '/paywall';
   static const support = '/support';
@@ -39,7 +42,9 @@ abstract final class AppRoutes {
   static String sessionPath(String id) => '/session/$id';
   static String journalPath(String id) => '/session/$id/journal';
   static String timelinePath(String id) => '/session/$id/timeline';
-  static String freeChatPath(String id) => '/session/$id/chat';
+  static String freeChatPickerPath(String id) => '/session/$id/chat';
+  static String freeChatPath(String id, String characterSlug) =>
+      '/session/$id/chat/$characterSlug';
   static String episodeSummaryPath(String id) => '/session/$id/summary';
 }
 
@@ -130,7 +135,21 @@ GoRouter createRouter() {
               );
             },
           ),
-          // TODO(sprint-2): 'chat' — bölüm dışı serbest karakter sohbeti
+          GoRoute(
+            path: 'chat',
+            builder: (context, state) => FreeChatPickerScreen(
+              sessionId: state.pathParameters['sessionId']!,
+            ),
+            routes: [
+              GoRoute(
+                path: ':characterSlug',
+                builder: (context, state) => FreeChatScreen(
+                  sessionId: state.pathParameters['sessionId']!,
+                  characterSlug: state.pathParameters['characterSlug']!,
+                ),
+              ),
+            ],
+          ),
         ],
       ),
       GoRoute(

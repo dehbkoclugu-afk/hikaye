@@ -72,7 +72,11 @@ export function validateAgainstCanon(
     ...output.messages.map((m) => `${m.text} ${m.gesture ?? ""}`),
   ].join("\n");
 
-  const leaked = detectSecretLeak(fullText, secrets, canon.forbiddenSecretReveals);
+  // Karakter adları anahtar kelime kümesinden çıkarılır: konuşan kişi
+  // kendi adını söylemez, bu da eşleşme oranını haksız yere düşürür.
+  const leaked = detectSecretLeak(fullText, secrets, canon.forbiddenSecretReveals, {
+    ignoreWords: canon.activeCharacterSlugs,
+  });
   for (const slug of leaked) {
     violations.push({
       code: CANON_VIOLATIONS.ILLEGAL_SECRET_REVEAL,
