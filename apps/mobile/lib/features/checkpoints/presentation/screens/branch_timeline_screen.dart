@@ -109,7 +109,7 @@ class _CheckpointTileState extends ConsumerState<_CheckpointTile> {
           .read(timelineControllerProvider(widget.sessionId).notifier)
           .createBranch(widget.checkpoint.id, label: '${widget.checkpoint.label} — alternatif');
 
-      if (mounted) context.push(AppRoutes.sessionPath(newSessionId));
+      if (mounted) await context.push(AppRoutes.sessionPath(newSessionId));
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

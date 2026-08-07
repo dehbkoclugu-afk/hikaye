@@ -45,7 +45,7 @@ class _AgeGateScreenState extends ConsumerState<AgeGateScreen> {
             const SizedBox(height: 32),
 
             DropdownButtonFormField<int>(
-              value: _birthYear,
+              initialValue: _birthYear,
               decoration: const InputDecoration(
                 labelText: 'Yıl',
                 border: OutlineInputBorder(),

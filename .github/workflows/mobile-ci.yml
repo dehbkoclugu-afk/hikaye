@@ -44,6 +44,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - run: dart run build_runner build --delete-conflicting-outputs
       # Platform kabuğu mağaza kimliği/signing'den bağımsız olarak CI'da
       # deterministik üretilir. Böylece plugin/native derleme regresyonları
       # unit testlerin kaçırdığı noktada yakalanır.
@@ -63,5 +64,6 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - run: dart run build_runner build --delete-conflicting-outputs
       - run: flutter create --platforms=ios --org com.dehbkoclugu .
       - run: flutter build ios --simulator --no-codesign

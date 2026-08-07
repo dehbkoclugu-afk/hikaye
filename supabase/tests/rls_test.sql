@@ -5,7 +5,7 @@
 -- policy eklerse veya RLS'i kapatırsa bu dosya kırmızıya döner.
 
 begin;
-select plan(26);
+select plan(29);
 
 create extension if not exists pgtap with schema extensions;
 
@@ -208,6 +208,24 @@ select throws_ok(
   '42501',
   null,
   'istemci kendini premium yapamaz'
+);
+
+-- SECURITY DEFINER commerce RPC'leri tablo RLS'ini bypass ettiği için ayrıca
+-- execute yetkisi kapalı olmalıdır.
+select throws_ok(
+  $$ select public.credit_crystals(
+       '11111111-1111-1111-1111-111111111111', 999999, 'promo', 'sahte', '{}'::jsonb) $$,
+  '42501', null, 'istemci kendine RPC ile kristal yükleyemez'
+);
+select throws_ok(
+  $$ select public.spend_crystals(
+       '11111111-1111-1111-1111-111111111111', 1, 'bonus_episode', '{}'::jsonb) $$,
+  '42501', null, 'istemci commerce RPC harcamasını doğrudan çağıramaz'
+);
+select throws_ok(
+  $$ select public.consume_daily_quota(
+       '11111111-1111-1111-1111-111111111111', 'story_turn', 999999) $$,
+  '42501', null, 'istemci kota RPC''sini manipüle edemez'
 );
 
 select is(

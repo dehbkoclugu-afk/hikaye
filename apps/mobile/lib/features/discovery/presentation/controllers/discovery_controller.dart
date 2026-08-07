@@ -12,7 +12,7 @@ part 'discovery_controller.g.dart';
 @riverpod
 Future<List<StorySummary>> discoveryController(DiscoveryControllerRef ref) async {
   final client = ref.watch(supabaseClientProvider);
-  final locale = 'tr';
+  const locale = 'tr';
 
   final rows = await client
       .from('stories')

@@ -47,7 +47,9 @@ class StoryChatRemoteDataSource {
   Future<List<Map<String, dynamic>>> fetchMessages(String sessionId, {int limit = 60}) async {
     final rows = await _client
         .from('story_messages')
-        .select('id, role, message_type, content, metadata, created_at, characters(slug, base_profile)')
+        .select(
+          'id, role, message_type, content, metadata, created_at, characters(slug, base_profile)',
+        )
         .eq('session_id', sessionId)
         .order('created_at')
         .order('sequence_index')
@@ -77,11 +79,14 @@ class StoryChatRemoteDataSource {
     required String action,
     String? newContent,
   }) async {
-    await _client.rpc('correct_memory', params: {
-      'p_memory_id': memoryId,
-      'p_action': action,
-      'p_new_content': newContent,
-    });
+    await _client.rpc(
+      'correct_memory',
+      params: {
+        'p_memory_id': memoryId,
+        'p_action': action,
+        'p_new_content': newContent,
+      },
+    );
   }
 
   Future<void> reportCanonIssue({

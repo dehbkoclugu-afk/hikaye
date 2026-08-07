@@ -38,7 +38,7 @@ void main() {
       row(id: 'a', character: {
         'slug': 'kerem',
         'base_profile': {'name': 'Kerem Arslan'},
-      }),
+      },),
     );
     final asList = local.rowToMessage(
       row(id: 'b', character: null)
@@ -61,7 +61,7 @@ void main() {
       row(id: 'm2', character: {
         'slug': 'kerem',
         'base_profile': {'name': 'Kerem Arslan'},
-      }),
+      },),
     ]);
     await local.cacheSession(
       sessionId: 's1',
@@ -84,7 +84,7 @@ void main() {
       row(id: 'm1', character: {
         'slug': 'kerem',
         'base_profile': {'name': 'Kerem Arslan'},
-      }),
+      },),
     ]);
 
     expect(await local.characterNames('s1'), {'kerem': 'Kerem Arslan'});

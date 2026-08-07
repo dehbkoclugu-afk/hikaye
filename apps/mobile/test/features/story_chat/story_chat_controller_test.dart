@@ -29,7 +29,7 @@ class FakeAnalyticsService implements AnalyticsService {
   void dispose() {}
 
   @override
-  noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 const _sessionId = 'session-1';
@@ -113,7 +113,7 @@ void main() {
           clientStateVersion: any(named: 'clientStateVersion'),
           idempotencyKey: any(named: 'idempotencyKey'),
           directorMode: any(named: 'directorMode'),
-        )).thenAnswer((_) => completer.future);
+        ),).thenAnswer((_) => completer.future);
 
     final container = createContainer();
     final controller = await readyController(container);
@@ -127,7 +127,7 @@ void main() {
           clientStateVersion: any(named: 'clientStateVersion'),
           idempotencyKey: any(named: 'idempotencyKey'),
           directorMode: any(named: 'directorMode'),
-        )).called(1);
+        ),).called(1);
 
     completer.complete(successResult());
   });
@@ -144,7 +144,7 @@ void main() {
           clientStateVersion: any(named: 'clientStateVersion'),
           idempotencyKey: any(named: 'idempotencyKey'),
           directorMode: any(named: 'directorMode'),
-        ));
+        ),);
   });
 
   test('başarılı turn state_version ve seçenekleri günceller', () async {
@@ -154,7 +154,7 @@ void main() {
           clientStateVersion: any(named: 'clientStateVersion'),
           idempotencyKey: any(named: 'idempotencyKey'),
           directorMode: any(named: 'directorMode'),
-        )).thenAnswer((_) async => successResult());
+        ),).thenAnswer((_) async => successResult());
 
     final container = createContainer();
     final controller = await readyController(container);
@@ -179,7 +179,7 @@ void main() {
           clientStateVersion: any(named: 'clientStateVersion'),
           idempotencyKey: any(named: 'idempotencyKey'),
           directorMode: any(named: 'directorMode'),
-        )).thenAnswer((invocation) async {
+        ),).thenAnswer((invocation) async {
       keys.add(invocation.namedArguments[#idempotencyKey] as String);
       if (keys.length == 1) throw const NetworkFailure();
       return successResult();
@@ -202,7 +202,7 @@ void main() {
           clientStateVersion: any(named: 'clientStateVersion'),
           idempotencyKey: any(named: 'idempotencyKey'),
           directorMode: any(named: 'directorMode'),
-        )).thenThrow(const ContentBlockedFailure('Bu sahneyi böyle ilerletemem.'));
+        ),).thenThrow(const ContentBlockedFailure('Bu sahneyi böyle ilerletemem.'));
 
     final container = createContainer();
     final controller = await readyController(container);
@@ -222,7 +222,7 @@ void main() {
           clientStateVersion: any(named: 'clientStateVersion'),
           idempotencyKey: any(named: 'idempotencyKey'),
           directorMode: any(named: 'directorMode'),
-        )).thenAnswer((_) async => successResult());
+        ),).thenAnswer((_) async => successResult());
 
     final container = createContainer();
     final controller = await readyController(container);
@@ -240,7 +240,7 @@ void main() {
           clientStateVersion: any(named: 'clientStateVersion'),
           idempotencyKey: any(named: 'idempotencyKey'),
           directorMode: any(named: 'directorMode'),
-        )).thenAnswer((_) async => successResult().copyWith(dailyRemaining: 3));
+        ),).thenAnswer((_) async => successResult().copyWith(dailyRemaining: 3));
 
     final container = createContainer();
     final controller = await readyController(container);
@@ -259,7 +259,7 @@ void main() {
           clientStateVersion: any(named: 'clientStateVersion'),
           idempotencyKey: any(named: 'idempotencyKey'),
           directorMode: any(named: 'directorMode'),
-        )).thenAnswer((_) async => successResult());
+        ),).thenAnswer((_) async => successResult());
 
     final container = createContainer();
     final controller = await readyController(container);

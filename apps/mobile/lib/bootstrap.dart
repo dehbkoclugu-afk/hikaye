@@ -20,7 +20,7 @@ Future<void> bootstrap() async {
 
   await Supabase.initialize(
     url: Environment.supabaseUrl,
-    anonKey: Environment.supabaseAnonKey,
+    publishableKey: Environment.supabaseAnonKey,
     authOptions: const FlutterAuthClientOptions(autoRefreshToken: true),
   );
 
@@ -50,8 +50,11 @@ Future<void> bootstrap() async {
 }
 
 SentryEvent? _scrubStoryContent(SentryEvent event) {
-  final scrubbed = event.extra?..removeWhere(
+  // Sentry `extra`yı kaldırma sürecinde; mevcut SDK'da serbest anahtarları
+  // beforeSend aşamasında temizlemenin geriye uyumlu yolu hâlâ bu alan.
+  // ignore: deprecated_member_use
+  event.extra?.removeWhere(
       (key, _) => const {'player_input', 'narration', 'content'}.contains(key),
     );
-  return event.copyWith(extra: scrubbed);
+  return event;
 }
