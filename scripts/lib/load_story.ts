@@ -32,6 +32,13 @@ export function loadStoryDefinitionFromDisk(storyDir: string): StoryDefinition {
     version: meta.version,
     metrics: meta.config?.metrics ?? [],
     entrySceneSlug: meta.entrySceneSlug,
+    episodes: (meta.episodes ?? []).map((e: Record<string, unknown>) => ({
+      slug: e.slug as string,
+      orderIndex: (e.orderIndex as number) ?? 0,
+      title: (e.title as string) ?? "",
+      isFree: (e.isFree as boolean) ?? false,
+      unlockCostCrystals: (e.unlockCostCrystals as number) ?? 0,
+    })),
     characters: characters.map((c) => ({
       slug: c.slug,
       role: c.role,
@@ -43,6 +50,7 @@ export function loadStoryDefinitionFromDisk(storyDir: string): StoryDefinition {
     scenes: rawScenes
       .map((s) => ({
         slug: s.slug,
+        episodeSlug: s.episodeSlug ?? null,
         sceneType: s.sceneType,
         orderIndex: s.orderIndex,
         entryCondition: s.entryCondition ?? {},

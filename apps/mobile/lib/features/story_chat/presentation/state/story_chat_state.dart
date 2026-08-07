@@ -20,6 +20,9 @@ class StoryChatState with _$StoryChatState {
     @Default(DirectorMode.automatic) DirectorMode directorMode,
     @Default(<RelationshipChange>[]) List<RelationshipChange> relationshipChanges,
     @Default(false) bool checkpointBanner,
+
+    /// Dolu geldiğinde ekran bölüm sonuna yönlendirir.
+    EpisodeBoundary? pendingEpisodeBoundary,
     int? dailyRemaining,
     AppFailure? failure,
     @Default(null) PendingTurn? pendingRetry,

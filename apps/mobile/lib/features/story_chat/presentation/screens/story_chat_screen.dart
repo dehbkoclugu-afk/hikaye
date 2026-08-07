@@ -39,6 +39,13 @@ class StoryChatScreen extends ConsumerWidget {
       if (failure != null && failure != previous?.valueOrNull?.failure) {
         _handleFailure(context, controller, failure);
       }
+
+      // Bölüm sınırına gelindi: hikâye burada nefes alır.
+      final boundary = next.valueOrNull?.pendingEpisodeBoundary;
+      if (boundary != null && boundary != previous?.valueOrNull?.pendingEpisodeBoundary) {
+        controller.consumeEpisodeBoundary();
+        context.push(AppRoutes.episodeSummaryPath(sessionId), extra: boundary);
+      }
     });
 
     return Scaffold(

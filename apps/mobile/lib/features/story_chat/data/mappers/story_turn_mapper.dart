@@ -49,6 +49,16 @@ extension StoryTurnResponseMapper on StoryTurnResponseDto {
       nextSceneSlug: sceneTransition?.nextSceneSlug,
       checkpointCreated: sceneTransition?.checkpointCreated ?? false,
       dailyRemaining: dailyRemaining,
+      episode: episode == null
+          ? null
+          : EpisodeBoundary(
+              completedTitle: episode!.completedTitle,
+              nextTitle: episode!.nextTitle,
+              nextSlug: episode!.nextSlug,
+              isLocked: episode!.isLocked,
+              unlockCostCrystals: episode!.unlockCostCrystals,
+              isStoryEnd: episode!.isStoryEnd,
+            ),
     );
   }
 }
@@ -79,6 +89,7 @@ extension RelationshipChangeMapper on RelationshipChangeDto {
         attraction: attraction,
         respect: respect,
         resentment: resentment,
+        fear: fear,
         intimacyStage: intimacyStage,
       );
 }

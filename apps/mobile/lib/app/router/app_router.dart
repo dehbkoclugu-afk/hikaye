@@ -11,6 +11,7 @@ import '../../features/free_chat/presentation/screens/free_chat_screen.dart';
 import '../../features/discovery/presentation/screens/discovery_screen.dart';
 import '../../features/paywall/presentation/screens/paywall_screen.dart';
 import '../../features/player_profile/presentation/screens/player_profile_builder_screen.dart';
+import '../../features/story_chat/domain/entities/story_turn.dart';
 import '../../features/story_chat/presentation/screens/episode_summary_screen.dart';
 import '../../features/story_chat/presentation/screens/story_chat_screen.dart';
 import '../../features/story_detail/presentation/screens/story_detail_screen.dart';
@@ -135,16 +136,10 @@ GoRouter createRouter() {
           ),
           GoRoute(
             path: 'summary',
-            builder: (context, state) {
-              final args = (state.extra as Map<String, dynamic>?) ?? const {};
-              return EpisodeSummaryScreen(
-                sessionId: state.pathParameters['sessionId']!,
-                episodeTitle: args['episodeTitle'] as String? ?? 'Bölüm',
-                nextEpisodeTitle: args['nextEpisodeTitle'] as String?,
-                nextEpisodeLocked: args['locked'] as bool? ?? false,
-                unlockCostCrystals: args['cost'] as int? ?? 0,
-              );
-            },
+            builder: (context, state) => EpisodeSummaryScreen(
+              sessionId: state.pathParameters['sessionId']!,
+              boundary: state.extra! as EpisodeBoundary,
+            ),
           ),
           GoRoute(
             path: 'chat',

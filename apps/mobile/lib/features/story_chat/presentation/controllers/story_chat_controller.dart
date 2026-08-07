@@ -79,6 +79,14 @@ class StoryChatController extends _$StoryChatController {
     await _dispatch(pending.input, pending.idempotencyKey, null);
   }
 
+  /// Bölüm sonu ekranı gösterildikten sonra tetikleyiciyi temizler; geri
+  /// dönüldüğünde ekran tekrar açılmasın.
+  void consumeEpisodeBoundary() {
+    final current = state.valueOrNull;
+    if (current?.pendingEpisodeBoundary == null) return;
+    state = AsyncData(current!.copyWith(pendingEpisodeBoundary: null));
+  }
+
   /// Sunucu state'i ileri gittiğinde (başka cihaz) güncel hâli yeniden yükler.
   /// Kullanıcı onaylamadan çağrılmaz — yazdığı mesaj sessizce kaybolmamalı.
   void reloadFromServer() => ref.invalidateSelf();
@@ -150,6 +158,7 @@ class StoryChatController extends _$StoryChatController {
           stateVersion: result.stateVersion,
           relationshipChanges: result.relationshipChanges,
           checkpointBanner: result.checkpointCreated,
+          pendingEpisodeBoundary: result.episode,
           dailyRemaining: result.dailyRemaining,
           isGenerating: false,
           pendingRetry: null,

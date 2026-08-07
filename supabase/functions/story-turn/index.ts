@@ -44,6 +44,7 @@ import { buildCanonContext } from "../_shared/story-engine/canon-engine.ts";
 import { selectRelevantMemories, shouldCompactMemory } from "../_shared/story-engine/memory-selector.ts";
 import { applyEffectChain } from "../_shared/story-engine/effect-applier.ts";
 import { resolveSceneTransition } from "../_shared/story-engine/scene-resolver.ts";
+import { resolveEpisodeBoundary } from "../_shared/story-engine/episode-resolver.ts";
 import { safeFallbackOutput, validateAgainstCanon } from "../_shared/story-engine/output-validator.ts";
 import { InvalidStoryOutputError, type DirectorMode, type PlayerInput, type StoryEffects } from "../_shared/story-engine/types.ts";
 import { buildRepairInstruction, buildStoryPrompt } from "../_shared/prompts/prompt-builder.ts";
@@ -331,8 +332,23 @@ Deno.serve(async (request) => {
       ),
     });
 
-    const willTransition =
+    const sceneComplete =
       output.sceneControl.shouldCompleteScene && (transition.canComplete || transition.mustComplete);
+
+    // Bölüm sınırı: sıradaki sahne başka bir bölümdeyse kullanıcı burada durur.
+    // Kilitliyse sahne geçişi YAPILMAZ — paywall sahnenin ortasında değil,
+    // bölüm sonunda gösterilir.
+    const episodeBoundary = sceneComplete
+      ? resolveEpisodeBoundary({
+        story: context.story,
+        currentScene: context.currentScene,
+        nextSceneSlug: transition.nextSceneSlug,
+        unlockedEpisodeSlugs: context.unlockedEpisodeSlugs,
+        isPremium: context.isPremium,
+      })
+      : null;
+
+    const willTransition = sceneComplete && !(episodeBoundary?.isLocked ?? false);
 
     if (willTransition) applied.runtimeState.sceneTurnNumber = 0;
 
@@ -379,6 +395,26 @@ Deno.serve(async (request) => {
       throw rpcError;
     }
 
+    // 18b ─ bölüm ilerlemesi
+    // Bölüm bitti bilgisi state'ten AYRI tutulur: kullanıcı alternatif bir
+    // zaman çizgisi açtığında da hangi bölümleri gördüğü korunmalı.
+    if (episodeBoundary?.completedEpisode) {
+      await markEpisodeCompleted(
+        admin,
+        body.sessionId,
+        context.story.slug,
+        episodeBoundary.completedEpisode.slug,
+      );
+    }
+    if (willTransition && episodeBoundary?.nextEpisode) {
+      await markEpisodeStarted(
+        admin,
+        body.sessionId,
+        context.story.slug,
+        episodeBoundary.nextEpisode.slug,
+      );
+    }
+
     // 19 ─ turn sonrası asenkron işler (embedding, hafıza sıkıştırma, analitik)
     await enqueuePostTurnJobs(admin, {
       sessionId: body.sessionId,
@@ -403,6 +439,18 @@ Deno.serve(async (request) => {
       relationshipChanges: applied.relationshipChanges,
       sceneTransition: willTransition
         ? { nextSceneSlug: transition.nextSceneSlug, checkpointCreated: true }
+        : null,
+      // İstemci bölüm sonu ekranını bu bilgiyle açar. Kilitliyse "kilidi aç"
+      // seçeneği, değilse "sıradaki bölüm" seçeneği gösterilir.
+      episode: episodeBoundary?.crossesBoundary || episodeBoundary?.isStoryEnd
+        ? {
+          completedTitle: episodeBoundary.completedEpisode?.title ?? null,
+          nextTitle: episodeBoundary.nextEpisode?.title ?? null,
+          nextSlug: episodeBoundary.nextEpisode?.slug ?? null,
+          isLocked: episodeBoundary.isLocked,
+          unlockCostCrystals: episodeBoundary.unlockCostCrystals,
+          isStoryEnd: episodeBoundary.isStoryEnd,
+        }
         : null,
       dailyRemaining: access.dailyRemaining,
     });
@@ -516,6 +564,66 @@ async function buildTurnResponse(admin: ReturnType<typeof serviceClient>, sessio
       })),
     suggestedChoices: [],
   };
+}
+
+async function markEpisodeCompleted(
+  admin: ReturnType<typeof serviceClient>,
+  sessionId: string,
+  storySlug: string,
+  episodeSlug: string,
+) {
+  const episodeId = await findEpisodeId(admin, storySlug, episodeSlug);
+  if (!episodeId) return;
+
+  await admin.from("episode_progress").upsert({
+    session_id: sessionId,
+    episode_id: episodeId,
+    status: "completed",
+    completed_at: new Date().toISOString(),
+  }, { onConflict: "session_id,episode_id" });
+}
+
+async function markEpisodeStarted(
+  admin: ReturnType<typeof serviceClient>,
+  sessionId: string,
+  storySlug: string,
+  episodeSlug: string,
+) {
+  const episodeId = await findEpisodeId(admin, storySlug, episodeSlug);
+  if (!episodeId) return;
+
+  // Tamamlanmış bir bölümü "in_progress"e DÜŞÜRMEYİZ: kullanıcı alternatif
+  // zaman çizgisinde aynı bölüme tekrar girebilir.
+  const { data: existing } = await admin
+    .from("episode_progress")
+    .select("status")
+    .eq("session_id", sessionId)
+    .eq("episode_id", episodeId)
+    .maybeSingle();
+
+  if (existing?.status === "completed") return;
+
+  await admin.from("episode_progress").upsert({
+    session_id: sessionId,
+    episode_id: episodeId,
+    status: "in_progress",
+    unlocked_at: new Date().toISOString(),
+  }, { onConflict: "session_id,episode_id" });
+}
+
+async function findEpisodeId(
+  admin: ReturnType<typeof serviceClient>,
+  storySlug: string,
+  episodeSlug: string,
+): Promise<string | null> {
+  const { data } = await admin
+    .from("episodes")
+    .select("id, stories!inner(slug)")
+    .eq("slug", episodeSlug)
+    .eq("stories.slug", storySlug)
+    .maybeSingle();
+
+  return (data?.id as string) ?? null;
 }
 
 async function enqueuePostTurnJobs(

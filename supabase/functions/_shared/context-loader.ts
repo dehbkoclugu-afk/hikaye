@@ -30,10 +30,25 @@ export async function loadStoryContext(params: {
 
   const storyId = session.story_id as string;
 
-  const [characters, scenes, beats, secrets, endings, relationships, memories, messages, entitlement] =
-    await Promise.all([
+  const [
+    characters,
+    scenes,
+    beats,
+    secrets,
+    endings,
+    relationships,
+    memories,
+    messages,
+    entitlement,
+    episodes,
+    episodeProgress,
+  ] = await Promise.all([
       admin.from("characters").select("*").eq("story_id", storyId),
-      admin.from("scenes").select("*").eq("story_id", storyId).order("order_index"),
+      admin
+        .from("scenes")
+        .select("*, episodes(slug)")
+        .eq("story_id", storyId)
+        .order("order_index"),
       admin.from("story_beats").select("*, scenes!inner(slug, story_id)").eq("scenes.story_id", storyId),
       admin.from("story_secrets").select("*").eq("story_id", storyId),
       admin.from("story_endings").select("*").eq("story_id", storyId),
@@ -53,6 +68,11 @@ export async function loadStoryContext(params: {
         .order("sequence_index", { ascending: false })
         .limit(recentMessageLimit),
       admin.from("entitlement_snapshots").select("*").eq("user_id", userId).maybeSingle(),
+      admin.from("episodes").select("*").eq("story_id", storyId).order("order_index"),
+      admin
+        .from("episode_progress")
+        .select("status, episodes(slug)")
+        .eq("session_id", sessionId),
     ]);
 
   const story: StoryDefinition = {
@@ -60,6 +80,13 @@ export async function loadStoryContext(params: {
     version: session.stories.version,
     metrics: session.stories.config?.metrics ?? ["trust", "attraction", "respect", "resentment"],
     entrySceneSlug: session.stories.entry_scene_slug,
+    episodes: (episodes.data ?? []).map((e) => ({
+      slug: e.slug,
+      orderIndex: e.order_index,
+      title: e.title,
+      isFree: e.is_free,
+      unlockCostCrystals: e.unlock_cost_crystals,
+    })),
     characters: (characters.data ?? []).map((c) => ({
       slug: c.slug,
       role: c.role,
@@ -151,6 +178,12 @@ export async function loadStoryContext(params: {
     })),
     isPremium: Boolean(entitlement.data?.is_premium) &&
       (!entitlement.data?.expires_at || new Date(entitlement.data.expires_at) > new Date()),
+    // Kristalle açılmış bölümler. Abonelik bunları geçersiz kılmaz —
+    // kullanıcı ödediğini aboneliği bitince de görebilmeli.
+    unlockedEpisodeSlugs: (episodeProgress.data ?? [])
+      .filter((row) => ["unlocked", "in_progress", "completed"].includes(row.status as string))
+      .map((row) => one<{ slug: string }>(row.episodes)?.slug)
+      .filter((slug): slug is string => Boolean(slug)),
   };
 }
 
@@ -158,6 +191,7 @@ function mapScene(s: Record<string, unknown>) {
   const config = (s.director_config ?? {}) as Record<string, unknown>;
   return {
     slug: s.slug as string,
+    episodeSlug: one<{ slug: string }>(s.episodes)?.slug ?? null,
     sceneType: s.scene_type as "intro" | "dialogue" | "confrontation" | "montage" | "ending",
     orderIndex: s.order_index as number,
     entryCondition: (s.entry_condition ?? {}) as never,

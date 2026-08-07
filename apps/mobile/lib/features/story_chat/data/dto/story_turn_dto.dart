@@ -15,6 +15,7 @@ class StoryTurnResponseDto with _$StoryTurnResponseDto {
     @Default(<ChoiceDto>[]) List<ChoiceDto> suggestedChoices,
     @Default(<RelationshipChangeDto>[]) List<RelationshipChangeDto> relationshipChanges,
     SceneTransitionDto? sceneTransition,
+    EpisodeBoundaryDto? episode,
     int? dailyRemaining,
     @Default(false) bool replayed,
   }) = _StoryTurnResponseDto;
@@ -56,11 +57,27 @@ class RelationshipChangeDto with _$RelationshipChangeDto {
     @Default(0) int attraction,
     @Default(0) int respect,
     @Default(0) int resentment,
+    @Default(0) int fear,
     String? intimacyStage,
   }) = _RelationshipChangeDto;
 
   factory RelationshipChangeDto.fromJson(Map<String, dynamic> json) =>
       _$RelationshipChangeDtoFromJson(json);
+}
+
+@freezed
+class EpisodeBoundaryDto with _$EpisodeBoundaryDto {
+  const factory EpisodeBoundaryDto({
+    String? completedTitle,
+    String? nextTitle,
+    String? nextSlug,
+    @Default(false) bool isLocked,
+    @Default(0) int unlockCostCrystals,
+    @Default(false) bool isStoryEnd,
+  }) = _EpisodeBoundaryDto;
+
+  factory EpisodeBoundaryDto.fromJson(Map<String, dynamic> json) =>
+      _$EpisodeBoundaryDtoFromJson(json);
 }
 
 @freezed

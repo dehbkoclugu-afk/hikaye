@@ -41,11 +41,16 @@ import {
   validateFreeChatReply,
 } from "../functions/_shared/prompts/free-chat-prompt.ts";
 import { selectModelTier, estimateCostUsd } from "../functions/_shared/ai/model-router.ts";
+import {
+  isLastSceneOfEpisode,
+  resolveEpisodeBoundary,
+} from "../functions/_shared/story-engine/episode-resolver.ts";
 
 import {
   beats,
   boardroomScene,
   contextWith,
+  elevatorScene,
   kerem,
   memory,
   secrets,
@@ -663,4 +668,97 @@ test("nextSceneSlug, nextSceneOptions'tan önce gelir", () => {
 
   const state = stateWith({ flags: { contract_signed: true } });
   assert.equal(pickNextScene(story, scene, state, 5), "elevator_aftermath");
+});
+
+// ── Bölüm sınırı ─────────────────────────────────────────────────────────────
+
+const episodeStory: StoryDefinition = {
+  ...story,
+  episodes: [
+    { slug: "ep_01", orderIndex: 1, title: "Sözleşme", isFree: true, unlockCostCrystals: 0 },
+    { slug: "ep_02", orderIndex: 2, title: "Aile Yemeği", isFree: false, unlockCostCrystals: 120 },
+  ],
+  scenes: [
+    { ...boardroomScene, episodeSlug: "ep_01" },
+    { ...elevatorScene, episodeSlug: "ep_02" },
+  ],
+};
+
+test("aynı bölüm içindeki sahne geçişi bölüm sınırı sayılmaz", () => {
+  const boundary = resolveEpisodeBoundary({
+    story: { ...episodeStory, scenes: episodeStory.scenes.map((s) => ({ ...s, episodeSlug: "ep_01" })) },
+    currentScene: { ...boardroomScene, episodeSlug: "ep_01" },
+    nextSceneSlug: "elevator_aftermath",
+    unlockedEpisodeSlugs: [],
+    isPremium: false,
+  });
+
+  assert.equal(boundary.crossesBoundary, false);
+  assert.equal(boundary.isLocked, false);
+});
+
+test("ücretsiz olmayan sıradaki bölüm kilitlenir ve sahne geçişi engellenir", () => {
+  const boundary = resolveEpisodeBoundary({
+    story: episodeStory,
+    currentScene: { ...boardroomScene, episodeSlug: "ep_01" },
+    nextSceneSlug: "elevator_aftermath",
+    unlockedEpisodeSlugs: [],
+    isPremium: false,
+  });
+
+  assert.equal(boundary.crossesBoundary, true);
+  assert.equal(boundary.completedEpisode?.slug, "ep_01");
+  assert.equal(boundary.isLocked, true);
+  assert.equal(boundary.unlockCostCrystals, 120);
+});
+
+test("abone kilitli bölümü görebilir", () => {
+  const boundary = resolveEpisodeBoundary({
+    story: episodeStory,
+    currentScene: { ...boardroomScene, episodeSlug: "ep_01" },
+    nextSceneSlug: "elevator_aftermath",
+    unlockedEpisodeSlugs: [],
+    isPremium: true,
+  });
+
+  assert.equal(boundary.isLocked, false);
+  assert.equal(boundary.unlockCostCrystals, 0);
+});
+
+test("kristalle açılmış bölüm abonelik bitse de açık kalır", () => {
+  // Kullanıcı ödediğini aboneliği bitince de görebilmeli.
+  const boundary = resolveEpisodeBoundary({
+    story: episodeStory,
+    currentScene: { ...boardroomScene, episodeSlug: "ep_01" },
+    nextSceneSlug: "elevator_aftermath",
+    unlockedEpisodeSlugs: ["ep_02"],
+    isPremium: false,
+  });
+
+  assert.equal(boundary.isLocked, false);
+});
+
+test("sıradaki sahne yoksa hikâye sonu olarak işaretlenir", () => {
+  const boundary = resolveEpisodeBoundary({
+    story: episodeStory,
+    currentScene: { ...elevatorScene, episodeSlug: "ep_02" },
+    nextSceneSlug: null,
+    unlockedEpisodeSlugs: [],
+    isPremium: false,
+  });
+
+  assert.equal(boundary.isStoryEnd, true);
+  assert.equal(boundary.completedEpisode?.slug, "ep_02");
+});
+
+test("bölümün son sahnesi doğru bulunur", () => {
+  assert.equal(isLastSceneOfEpisode(episodeStory, { ...boardroomScene, episodeSlug: "ep_01" }), true);
+  assert.equal(
+    isLastSceneOfEpisode(
+      { ...episodeStory, scenes: episodeStory.scenes.map((s) => ({ ...s, episodeSlug: "ep_01" })) },
+      { ...boardroomScene, episodeSlug: "ep_01" },
+    ),
+    false,
+    "aynı bölümde sonraki sahne varsa son sahne değildir",
+  );
 });

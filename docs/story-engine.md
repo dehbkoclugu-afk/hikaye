@@ -169,7 +169,32 @@ Doğru kurulum, rota beat'lerini metriğe bağlamaktır:
 
 Doğrulayıcı artık aynı sahnedeki eşit öncelikli beat'ler için uyarı verir.
 
-## 10. Bölüm dışı serbest sohbet
+## 10. Bölüm sınırı ve paywall
+
+Sahneler bölümlere gruplanır. Bir sahne bitip sıradaki sahne başka bir bölümdeyse
+hikâye orada nefes alır: bölüm sonu ekranı, serbest sohbet ve **paywall** burada
+devreye girer — sahnenin ortasında değil.
+
+`resolveEpisodeBoundary` deterministiktir ve şunu döndürür: hangi bölüm bitti,
+sıradaki nedir, kilitli mi, kaç kristal.
+
+**Kilitliyse sahne geçişi YAPILMAZ.** Kullanıcı bölüm sonunda tutulur; sunucu
+`episode` alanını doldurur, istemci bölüm sonu ekranını açar.
+
+Erişim kuralı, öncelik sırasıyla:
+
+1. Ücretsiz bölüm — herkese açık
+2. Abone — tüm bölümler açık
+3. Kristalle daha önce açılmış
+
+Üçüncü madde önemli: **abonelik kristalle açılmış bölümleri geçersiz kılmaz.**
+Kullanıcı ödediği şeyi aboneliği bitince de görebilmeli.
+
+`story-episode-unlock` ucunda fiyat istemciden alınmaz, içerikten okunur.
+İlerleme kaydı yazılamazsa kristal iade edilir — kullanıcı ödeyip bölümü
+açamamış olmamalı.
+
+## 11. Bölüm dışı serbest sohbet
 
 Bölüm bitince karakter yok olmaz — ama serbest sohbet ana hikâyeyi de bozmaz.
 Bu ayrım `story-free-chat` ucunda uygulanır:
@@ -206,7 +231,7 @@ Bu sezgisel bir kontroldür, kanıt değil. Yanlış pozitifin bedeli tek bir
 yeniden yazma turu, yanlış negatifin bedeli sırrın sızmasıdır — bu yüzden
 hassasiyet tarafında hata yapıyoruz.
 
-## 11. Test katmanları
+## 12. Test katmanları
 
 | Katman | Ne yakalar | Komut |
 |---|---|---|

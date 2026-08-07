@@ -81,14 +81,23 @@ class RelationshipChange with _$RelationshipChange {
     @Default(0) int attraction,
     @Default(0) int respect,
     @Default(0) int resentment,
+
+    /// Her hikâye aynı metrikleri kullanmaz — "Karanlık Akademi" korkuyu da
+    /// sayar. Sunucu göndermezse 0 kalır.
+    @Default(0) int fear,
     String? intimacyStage,
   }) = _RelationshipChange;
 
   const RelationshipChange._();
 
   /// Kullanıcıya sayı göstermeyiz; yön gösteririz.
-  bool get isPositive => trust + attraction + respect - resentment > 0;
-  bool get isMeaningful => trust.abs() + attraction.abs() + respect.abs() + resentment.abs() >= 3;
+  bool get isPositive => trust + attraction + respect - resentment - fear > 0;
+
+  bool get isMeaningful =>
+      trust.abs() + attraction.abs() + respect.abs() + resentment.abs() + fear.abs() >= 3;
+
+  /// Korku baskınsa "yaklaştı/uzaklaştı" yanlış olur; ayrı gösterilir.
+  bool get isFearDriven => fear.abs() > trust.abs() + attraction.abs();
 }
 
 @freezed
@@ -102,7 +111,26 @@ class StoryTurnResult with _$StoryTurnResult {
     String? nextSceneSlug,
     @Default(false) bool checkpointCreated,
     int? dailyRemaining,
+
+    /// Bölüm sınırına gelindiyse dolu gelir; bölüm sonu ekranını tetikler.
+    EpisodeBoundary? episode,
   }) = _StoryTurnResult;
+}
+
+/// Bölüm sonu bilgisi.
+///
+/// Kilitliyse sunucu sahne geçişini YAPMAMIŞTIR — kullanıcı bölüm sonunda
+/// tutulur ve paywall burada gösterilir, sahnenin ortasında değil.
+@freezed
+class EpisodeBoundary with _$EpisodeBoundary {
+  const factory EpisodeBoundary({
+    String? completedTitle,
+    String? nextTitle,
+    String? nextSlug,
+    @Default(false) bool isLocked,
+    @Default(0) int unlockCostCrystals,
+    @Default(false) bool isStoryEnd,
+  }) = _EpisodeBoundary;
 }
 
 @freezed

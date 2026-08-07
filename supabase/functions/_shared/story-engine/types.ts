@@ -114,6 +114,8 @@ export interface CharacterDefinition {
 
 export interface SceneDefinition {
   slug: string;
+  /** Sahnenin bağlı olduğu bölüm; bölüm sonu ekranı ve paywall bununla çalışır. */
+  episodeSlug?: string | null;
   sceneType: "intro" | "dialogue" | "confrontation" | "montage" | "ending";
   orderIndex: number;
   entryCondition?: StoryCondition;
@@ -160,11 +162,20 @@ export interface SecretDefinition {
   revealCondition: StoryCondition;
 }
 
+export interface EpisodeDefinition {
+  slug: string;
+  orderIndex: number;
+  title: string;
+  isFree: boolean;
+  unlockCostCrystals: number;
+}
+
 export interface StoryDefinition {
   slug: string;
   version: number;
   metrics: string[];
   entrySceneSlug: string;
+  episodes: EpisodeDefinition[];
   characters: CharacterDefinition[];
   scenes: SceneDefinition[];
   beats: BeatDefinition[];
@@ -236,6 +247,8 @@ export interface StoryContext {
   recentMessages: StoryMessageRecord[];
   memories: MemoryRecord[];
   isPremium: boolean;
+  /** Kristalle açılmış bölümler (abonelikten bağımsız kalıcı erişim). */
+  unlockedEpisodeSlugs: string[];
 }
 
 // ── Oyuncu girdisi ──────────────────────────────────────────────────────────

@@ -118,6 +118,7 @@ export const story: StoryDefinition = {
   version: 1,
   metrics: ["trust", "attraction", "respect", "resentment"],
   entrySceneSlug: "boardroom_contract",
+  episodes: [],
   characters: [kerem, selin],
   scenes: [boardroomScene, elevatorScene],
   beats,
@@ -167,6 +168,7 @@ export function contextWith(overrides: Partial<StoryContext> = {}): StoryContext
     recentMessages: [],
     memories: [],
     isPremium: false,
+    unlockedEpisodeSlugs: [],
     ...overrides,
   };
 }

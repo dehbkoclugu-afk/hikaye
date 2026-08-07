@@ -3,35 +3,51 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/app_router.dart';
+import '../../../../core/errors/failure.dart';
+import '../../../episodes/presentation/controllers/episode_unlock_controller.dart';
+import '../../domain/entities/story_turn.dart';
 
 /// Bölüm sonu.
 ///
 /// Ürün kararı: bölüm bitince karakter YOK OLMAZ ama serbest sohbet de ana
-/// hikâyenin içine karışmaz. Üç yol ayrılır:
+/// hikâyenin içine karışmaz. Yollar burada ayrılır:
 ///   1. Yeni bölüme geç      → hikâye devam eder
 ///   2. Karakterle konuş     → canon'a dokunmayan serbest sohbet
 ///   3. Alternatif yolu dene → checkpoint'ten yeni zaman çizgisi
 ///
-/// Paywall'ı da burada gösteririz — sahnenin ortasında değil. Rakiplerin en
-/// çok şikâyet edilen hatası kullanıcıyı en heyecanlı anda durdurmak.
+/// Paywall da BURADA gösterilir, sahnenin ortasında değil. Rakiplerin en çok
+/// şikâyet edilen hatası kullanıcıyı en heyecanlı anda durdurmaktır.
 class EpisodeSummaryScreen extends ConsumerWidget {
   const EpisodeSummaryScreen({
     required this.sessionId,
-    required this.episodeTitle,
-    required this.nextEpisodeTitle,
-    this.nextEpisodeLocked = false,
-    this.unlockCostCrystals = 0,
+    required this.boundary,
     super.key,
   });
 
   final String sessionId;
-  final String episodeTitle;
-  final String? nextEpisodeTitle;
-  final bool nextEpisodeLocked;
-  final int unlockCostCrystals;
+  final EpisodeBoundary boundary;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final unlockState = ref.watch(episodeUnlockControllerProvider(sessionId));
+
+    ref.listen(episodeUnlockControllerProvider(sessionId), (previous, next) {
+      final error = next.error;
+      if (error == null) return;
+
+      if (error is InsufficientCrystalsFailure) {
+        context.push(AppRoutes.paywall, extra: error);
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            error is AppFailure ? error.userMessage : 'Bölüm açılamadı.',
+          ),
+        ),
+      );
+    });
+
     return Scaffold(
       body: SafeArea(
         child: ListView(
@@ -39,26 +55,28 @@ class EpisodeSummaryScreen extends ConsumerWidget {
           children: [
             const SizedBox(height: 40),
             Text(
-              'Bölüm tamamlandı',
+              boundary.isStoryEnd ? 'Hikâye tamamlandı' : 'Bölüm tamamlandı',
               style: Theme.of(context).textTheme.labelMedium,
             ),
             const SizedBox(height: 6),
-            Text(episodeTitle, style: Theme.of(context).textTheme.headlineSmall),
+            Text(
+              boundary.completedTitle ?? 'Bölüm',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
             const SizedBox(height: 40),
 
-            if (nextEpisodeTitle != null)
+            if (boundary.nextTitle != null)
               _Option(
-                icon: Icons.play_arrow,
-                title: nextEpisodeLocked
-                    ? '$nextEpisodeTitle — kilidi aç'
-                    : 'Sıradaki bölüm: $nextEpisodeTitle',
-                subtitle: nextEpisodeLocked
-                    ? '$unlockCostCrystals kristal'
+                icon: boundary.isLocked ? Icons.lock_outline : Icons.play_arrow,
+                title: boundary.isLocked
+                    ? '${boundary.nextTitle} — kilidi aç'
+                    : 'Sıradaki bölüm: ${boundary.nextTitle}',
+                subtitle: boundary.isLocked
+                    ? '${boundary.unlockCostCrystals} kristal · abonelikte ücretsiz'
                     : 'Hikâye kaldığı yerden devam eder.',
                 isPrimary: true,
-                onTap: () => nextEpisodeLocked
-                    ? context.push(AppRoutes.paywall)
-                    : context.pop(),
+                isBusy: unlockState.isLoading,
+                onTap: () => boundary.isLocked ? _unlock(context, ref) : context.pop(),
               ),
 
             _Option(
@@ -82,10 +100,32 @@ class EpisodeSummaryScreen extends ConsumerWidget {
               subtitle: 'Neyin hatırlandığını gör, yanlışsa düzelt.',
               onTap: () => context.push(AppRoutes.journalPath(sessionId)),
             ),
+
+            if (boundary.isStoryEnd) ...[
+              const SizedBox(height: 24),
+              Center(
+                child: TextButton(
+                  onPressed: () => context.go(AppRoutes.home),
+                  child: const Text('Başka bir hikâyeye geç'),
+                ),
+              ),
+            ],
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _unlock(BuildContext context, WidgetRef ref) async {
+    final slug = boundary.nextSlug;
+    if (slug == null) return;
+
+    final unlocked = await ref
+        .read(episodeUnlockControllerProvider(sessionId).notifier)
+        .unlock(slug);
+
+    // Kilit açıldıysa sahneye döneriz; bir sonraki mesaj yeni bölümü başlatır.
+    if (unlocked && context.mounted) context.pop();
   }
 }
 
@@ -96,6 +136,7 @@ class _Option extends StatelessWidget {
     required this.subtitle,
     required this.onTap,
     this.isPrimary = false,
+    this.isBusy = false,
   });
 
   final IconData icon;
@@ -103,6 +144,7 @@ class _Option extends StatelessWidget {
   final String subtitle;
   final VoidCallback onTap;
   final bool isPrimary;
+  final bool isBusy;
 
   @override
   Widget build(BuildContext context) {
@@ -111,7 +153,7 @@ class _Option extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: InkWell(
-        onTap: onTap,
+        onTap: isBusy ? null : onTap,
         borderRadius: BorderRadius.circular(14),
         child: Container(
           padding: const EdgeInsets.all(16),
@@ -133,7 +175,14 @@ class _Option extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, size: 18),
+              if (isBusy)
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              else
+                const Icon(Icons.chevron_right, size: 18),
             ],
           ),
         ),
