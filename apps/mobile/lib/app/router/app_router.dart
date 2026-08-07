@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/errors/failure.dart';
+import '../../features/auth/presentation/screens/age_gate_screen.dart';
+import '../../features/auth/presentation/screens/auth_screen.dart';
 import '../../features/checkpoints/presentation/screens/branch_timeline_screen.dart';
 import '../../features/discovery/presentation/screens/discovery_screen.dart';
 import '../../features/paywall/presentation/screens/paywall_screen.dart';
@@ -10,6 +12,7 @@ import '../../features/player_profile/presentation/screens/player_profile_builde
 import '../../features/story_chat/presentation/screens/episode_summary_screen.dart';
 import '../../features/story_chat/presentation/screens/story_chat_screen.dart';
 import '../../features/story_detail/presentation/screens/story_detail_screen.dart';
+import '../../features/settings/presentation/screens/settings_screen.dart';
 import '../../features/story_journal/presentation/screens/story_journal_screen.dart';
 
 /// Yönlendirme.
@@ -55,12 +58,29 @@ GoRouter createRouter() {
       final isStoryRoute = location.startsWith('/story') || location.startsWith('/session');
       if (session != null && needsAgeGate && isStoryRoute) return AppRoutes.ageGate;
 
+      // Doğrulanmış kullanıcı yaş kapısında takılı kalmasın.
+      if (session != null && !needsAgeGate && location == AppRoutes.ageGate) {
+        return AppRoutes.home;
+      }
+
       return null;
     },
     routes: [
       GoRoute(
+        path: AppRoutes.auth,
+        builder: (context, state) => const AuthScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.ageGate,
+        builder: (context, state) => const AgeGateScreen(),
+      ),
+      GoRoute(
         path: AppRoutes.home,
         builder: (context, state) => const DiscoveryScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.settings,
+        builder: (context, state) => const SettingsScreen(),
       ),
       GoRoute(
         path: AppRoutes.storyDetail,
@@ -120,7 +140,7 @@ GoRouter createRouter() {
           child: PaywallScreen(trigger: state.extra as AppFailure?),
         ),
       ),
-      // TODO(sprint-1): auth, ageGate, onboarding, storyDetail, settings, support
+      // TODO(sprint-2): onboarding, support (kriz kaynakları), crystalStore
     ],
   );
 }

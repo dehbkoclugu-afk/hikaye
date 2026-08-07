@@ -89,7 +89,7 @@ Hepsi bu repoda **çalıştırılarak** doğrulandı:
 | Hikâye motoru (canon, hafıza, beat, sahne) | 34 test geçiyor |
 | İçerik doğrulama + 120 oyunluk simülasyon | temiz |
 | Eval seti tutarlılığı (8 vaka) | temiz |
-| Edge Functions — 8 fonksiyon | `deno check` + `deno lint` temiz |
+| Edge Functions — 9 fonksiyon | `deno check` + `deno lint` temiz |
 | Migration'lar (31 tablo, 24 policy, hepsinde RLS) | duman testi geçiyor |
 | Flutter — analyze | 0 hata, 0 uyarı |
 | Flutter — controller + önbellek testleri | 14 test geçiyor |

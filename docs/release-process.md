@@ -11,6 +11,17 @@
 Production anahtarları repoda tutulmaz; CI secret'ları ve Supabase ortam
 değişkenleri kullanılır.
 
+## Hesap silme ve veri saklama
+
+`delete-account` ucu `auth.users` kaydını siler; public tablolar `on delete
+cascade` ile temizlenir. Kullanıcıya bağlanamayan istatistikler (maliyet,
+moderasyon, analitik) `user_id = null` ile anonimleştirilir — silinmez, çünkü
+ürün sağlığı ölçümleri kişiye bağlı değildir.
+
+İstemci ayrıca yerel önbelleği siler (`LocalDatabase.wipe()`). Çıkışta da aynı
+temizlik yapılır: ortak kullanılan bir telefonda önceki kullanıcının hikâyesi
+görünmemeli.
+
 ## PR kontrol listesi
 
 - [ ] `npm test` yeşil (motor + içerik + simülasyon)
