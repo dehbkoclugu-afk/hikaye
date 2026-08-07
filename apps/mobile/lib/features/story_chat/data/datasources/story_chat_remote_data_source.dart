@@ -84,6 +84,23 @@ class StoryChatRemoteDataSource {
     });
   }
 
+  Future<void> reportCanonIssue({
+    required String sessionId,
+    required String messageId,
+    required String reason,
+    String? note,
+  }) async {
+    // Kullanıcının "karakter bunu bilmemeliydi" raporu. Bu tablo, canon
+    // kalitesinin en dürüst ölçüsüdür: oranı yükseliyorsa yeni hikâye
+    // eklemeden önce motor düzeltilir.
+    await _client.from('canon_reports').insert({
+      'session_id': sessionId,
+      'message_id': messageId,
+      'reason': reason,
+      'note': note,
+    });
+  }
+
   AppFailure _mapError(dynamic error) {
     if (error is! Map) return const UnknownFailure('bilinmeyen');
     return AppFailure.fromCode(

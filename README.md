@@ -72,6 +72,23 @@ cd apps/mobile && flutter pub get && flutter run
 `.env.example` dosyasını `.env` olarak kopyalayıp doldurun. Production anahtarları
 repoya konmaz.
 
+## Şu an ne çalışıyor?
+
+| Parça | Durum |
+|---|---|
+| Hikâye motoru (canon, hafıza, beat, sahne) | çalışıyor, 34 test |
+| İçerik doğrulama + simülasyon | çalışıyor |
+| İçerik import (`--dry-run` ile doğrulandı) | yazıldı, DB'ye karşı çalıştırılmadı |
+| Migration + RLS + RPC | yazıldı, `supabase db reset` ile denenmedi |
+| RLS regresyon testleri (pgTAP) | yazıldı, `supabase test db` ile çalıştırılmadı |
+| Edge Functions (7 uç + kuyruk işçisi) | yazıldı, `deno check` yapılmadı |
+| Flutter katmanları + controller testleri | yazıldı, `flutter test` çalıştırılmadı |
+| Eval seti | 8 vaka tanımlı, runner yazılmadı |
+
+Bu ortamda Deno, Flutter ve Supabase CLI bulunmadığı için son dört satır
+doğrulanamadı. İlk yapılacak iş: `supabase start && supabase db reset`,
+`deno check supabase/functions/story-turn/index.ts`, `flutter test`.
+
 ## Yol haritası (özet)
 
 - **Sprint 0–1** altyapı + statik hikâye prototipi (AI yok)

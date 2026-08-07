@@ -3,7 +3,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../../core/errors/failure.dart';
 import '../../domain/entities/story_turn.dart';
-import '../../domain/repositories/story_chat_repository.dart';
+import '../../story_chat_providers.dart';
 import '../state/story_chat_state.dart';
 
 part 'story_chat_controller.g.dart';
@@ -37,21 +37,28 @@ class StoryChatController extends _$StoryChatController {
   Future<void> sendInput(StoryTurnInput input) async {
     final current = state.valueOrNull;
     if (current == null || current.isGenerating) return;
-    if (input.text.trim().isEmpty) return;
+
+    // Yönetmen kontrolleri girdi metni olmadan turn başlatır ("Bu anda kal"
+    // gibi); diğer türlerde boş mesaj gönderilmez.
+    final isDirectorAction = input.type == StoryInputType.directorAction;
+    if (!isDirectorAction && input.text.trim().isEmpty) return;
 
     final pendingId = _uuid.v4();
     final idempotencyKey = _uuid.v4();
 
-    final optimistic = StoryMessage.player(
-      id: pendingId,
-      text: input.text.trim(),
-      inputType: input.type,
-      createdAt: DateTime.now(),
-    );
+    // Yönetmen kontrolü zaman çizgisine kullanıcı mesajı olarak eklenmez.
+    final optimistic = isDirectorAction
+        ? null
+        : StoryMessage.player(
+            id: pendingId,
+            text: input.text.trim(),
+            inputType: input.type,
+            createdAt: DateTime.now(),
+          );
 
     state = AsyncData(
       current.copyWith(
-        messages: [...current.messages, optimistic],
+        messages: [...current.messages, if (optimistic != null) optimistic],
         choices: const [],
         isGenerating: true,
         failure: null,
