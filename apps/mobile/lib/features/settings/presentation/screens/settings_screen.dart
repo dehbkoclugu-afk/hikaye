@@ -24,7 +24,7 @@ class SettingsScreen extends ConsumerWidget {
             leading: const Icon(Icons.tune),
             title: const Text('Sınırlarım'),
             subtitle: const Text('Romantik yoğunluk, drama, girilmesini istemediğin konular'),
-            onTap: () {}, // TODO(sprint-2): sınır düzenleme ekranı
+            onTap: () => context.push(AppRoutes.boundaries),
           ),
 
           const _SectionHeader('Verilerim'),
@@ -39,6 +39,14 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('Yerel önbelleği temizle'),
             subtitle: const Text('Cihazdaki kopya silinir, hikâyelerin sunucuda kalır'),
             onTap: () => _clearCache(context, ref),
+          ),
+
+          const _SectionHeader('Destek'),
+          ListTile(
+            leading: const Icon(Icons.favorite_border),
+            title: const Text('Zor bir andaysan'),
+            subtitle: const Text('Gerçek destek kaynakları'),
+            onTap: () => context.push(AppRoutes.support),
           ),
 
           const _SectionHeader('Hesap'),

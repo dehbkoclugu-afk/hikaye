@@ -14,18 +14,18 @@ import '../../features/player_profile/presentation/screens/player_profile_builde
 import '../../features/story_chat/presentation/screens/episode_summary_screen.dart';
 import '../../features/story_chat/presentation/screens/story_chat_screen.dart';
 import '../../features/story_detail/presentation/screens/story_detail_screen.dart';
+import '../../features/settings/presentation/screens/boundaries_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
 import '../../features/story_journal/presentation/screens/story_journal_screen.dart';
+import '../../features/support/presentation/screens/support_screen.dart';
 
 /// Yönlendirme.
 ///
 /// Deep link'ler paylaşılabilir sahne kartları için gereklidir:
 ///   secretchapters://story/contract_marriage
 abstract final class AppRoutes {
-  static const splash = '/';
   static const auth = '/auth';
   static const ageGate = '/age-gate';
-  static const onboarding = '/onboarding';
   static const home = '/home';
   static const storyDetail = '/story/:slug';
   static const playerProfile = '/story/:slug/profile';
@@ -38,6 +38,7 @@ abstract final class AppRoutes {
   static const paywall = '/paywall';
   static const support = '/support';
   static const settings = '/settings';
+  static const boundaries = '/settings/boundaries';
 
   static String sessionPath(String id) => '/session/$id';
   static String journalPath(String id) => '/session/$id/journal';
@@ -86,6 +87,16 @@ GoRouter createRouter() {
       GoRoute(
         path: AppRoutes.settings,
         builder: (context, state) => const SettingsScreen(),
+        routes: [
+          GoRoute(
+            path: 'boundaries',
+            builder: (context, state) => const BoundariesScreen(),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: AppRoutes.support,
+        builder: (context, state) => const SupportScreen(),
       ),
       GoRoute(
         path: AppRoutes.storyDetail,
