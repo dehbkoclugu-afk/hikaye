@@ -18,8 +18,8 @@
 import {
   AppError,
   enforceRateLimit,
-  errorResponse,
   envRecord,
+  errorResponse,
   handleOptions,
   jsonResponse,
   log,
@@ -29,18 +29,22 @@ import {
   serviceClient,
 } from "../_shared/http.ts";
 import { enforceStoryAccess, loadStoryContext } from "../_shared/context-loader.ts";
-import { detectSecretLeak, resolveCharacterKnowledge } from "../_shared/story-engine/knowledge-resolver.ts";
+import {
+  detectSecretLeak,
+  resolveCharacterKnowledge,
+} from "../_shared/story-engine/knowledge-resolver.ts";
 import { selectRelevantMemories } from "../_shared/story-engine/memory-selector.ts";
 import {
   buildFreeChatPrompt,
+  type FreeChatMessage,
   safeFreeChatReply,
   validateFreeChatReply,
-  type FreeChatMessage,
 } from "../_shared/prompts/free-chat-prompt.ts";
 import { loadModelConfig } from "../_shared/ai/model-router.ts";
 import { OpenAIError } from "../_shared/ai/openai-client.ts";
 import { decideSafety, moderateText, quickLocalCheck } from "../_shared/ai/moderation.ts";
 import { one } from "../_shared/db.ts";
+import { track } from "../_shared/analytics.ts";
 
 Deno.serve(async (request) => {
   const preflight = handleOptions(request);
@@ -201,6 +205,13 @@ Deno.serve(async (request) => {
       },
     ]);
 
+    await track(admin, {
+      userId: user.id,
+      sessionId,
+      event: "free_chat_message",
+      properties: { character_slug: characterSlug, repaired },
+    });
+
     log("info", requestId, { event: "free_chat_reply", repaired });
 
     return jsonResponse({ reply, characterSlug, repaired });
@@ -288,7 +299,11 @@ async function generatePlainReply(
 
   const body = await response.json();
   if (!response.ok) {
-    throw new OpenAIError(response.status, body?.error?.code ?? "unknown", body?.error?.message ?? "");
+    throw new OpenAIError(
+      response.status,
+      body?.error?.code ?? "unknown",
+      body?.error?.message ?? "",
+    );
   }
 
   const text = body.output_text ??

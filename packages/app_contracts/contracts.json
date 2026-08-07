@@ -39,7 +39,8 @@
     "turn_failed", "choice_selected", "custom_input_used",
     "director_control_used", "memory_pinned", "memory_corrected",
     "checkpoint_created", "branch_created", "scene_completed",
-    "episode_completed", "story_abandoned", "paywall_viewed",
+    "episode_completed", "episode_unlocked", "free_chat_message",
+    "story_abandoned", "paywall_viewed",
     "purchase_started", "purchase_completed", "purchase_failed",
     "subscription_restored", "canon_issue_reported"
   ]

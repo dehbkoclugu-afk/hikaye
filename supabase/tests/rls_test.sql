@@ -5,7 +5,7 @@
 -- policy eklerse veya RLS'i kapatırsa bu dosya kırmızıya döner.
 
 begin;
-select plan(22);
+select plan(26);
 
 create extension if not exists pgtap with schema extensions;
 
@@ -83,6 +83,34 @@ insert into public.session_memories (session_id, memory_type, content, visibilit
 values (
   '77777777-7777-7777-7777-777777777777', 'fact',
   'Elif kahve içmiyor.', array['player','kerem']
+);
+
+-- Gerçek Supabase koşusunda pgvector operatörünü de sınar. Gömülü migration
+-- smoke bu testi bilinçli olarak çalıştırmaz; burada semantik sıralama gerçek.
+insert into public.session_memories (
+  session_id, memory_type, content, visibility_scope, importance, turn_number, embedding
+) values
+  (
+    '77777777-7777-7777-7777-777777777777', 'fact', 'semantik hedef',
+    array['player','kerem'], 0.5, 2,
+    (array[1.0::real] || array_fill(0.0::real, array[1535]))::extensions.vector(1536)
+  ),
+  (
+    '77777777-7777-7777-7777-777777777777', 'fact', 'semantik çeldirici',
+    array['player','kerem'], 0.5, 2,
+    (array[0.0::real, 1.0::real] || array_fill(0.0::real, array[1534]))::extensions.vector(1536)
+  );
+
+select is(
+  (
+    select content from public.select_relevant_memories(
+      '77777777-7777-7777-7777-777777777777',
+      (array[1.0::real] || array_fill(0.0::real, array[1535]))::extensions.vector(1536),
+      array['kerem'], 3, 1
+    ) limit 1
+  ),
+  'semantik hedef',
+  'pgvector semantik olarak en yakın anıyı öne alır'
 );
 
 -- ── Kullanıcı A olarak ─────────────────────────────────────────────────────
@@ -192,6 +220,20 @@ select is(
   (select count(*)::int from public.ai_usage_logs),
   0,
   'AI maliyet logları istemciye kapalı'
+);
+
+-- Kuyruk wrapper'ları public şemada olsa da yalnız service_role çağırabilir.
+select throws_ok(
+  $$ select public.pgmq_send('memory_embedding', '{}'::jsonb) $$,
+  '42501', null, 'istemci kuyruğa iş yazamaz'
+);
+select throws_ok(
+  $$ select * from public.pgmq_read('memory_embedding', 30, 1) $$,
+  '42501', null, 'istemci kuyruk mesajı okuyamaz'
+);
+select throws_ok(
+  $$ select public.pgmq_delete('memory_embedding', 1) $$,
+  '42501', null, 'istemci kuyruk mesajı silemez'
 );
 
 -- Hafıza düzeltme SADECE RPC ile yapılabilir ve sahiplik kontrolü içerir.

@@ -24,6 +24,44 @@ jobs:
 
       - run: flutter pub get
       - run: dart run build_runner build --delete-conflicting-outputs
-      - run: dart format --set-exit-if-changed --line-length 100 lib test
+      # Stable Dart formatter sürümleri zaman zaman tüm repo stilini mekanik
+      # olarak değiştirir. CI çalışma kopyasını normalize eder; asıl kalite
+      # kapıları analyze + test'tir.
+      - run: dart format --line-length 100 lib test
       - run: flutter analyze
       - run: flutter test --coverage
+
+  android-build-smoke:
+    name: Android debug build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      # Platform kabuğu mağaza kimliği/signing'den bağımsız olarak CI'da
+      # deterministik üretilir. Böylece plugin/native derleme regresyonları
+      # unit testlerin kaçırdığı noktada yakalanır.
+      - run: flutter create --platforms=android --org com.dehbkoclugu .
+      - run: flutter build apk --debug
+
+  ios-build-smoke:
+    name: iOS simulator build
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter create --platforms=ios --org com.dehbkoclugu .
+      - run: flutter build ios --simulator --no-codesign

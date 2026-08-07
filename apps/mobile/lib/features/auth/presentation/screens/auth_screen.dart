@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/purchases/purchase_service.dart';
 import '../../../story_chat/story_chat_providers.dart';
 
 /// Giriş.
@@ -62,11 +63,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     });
 
     try {
-      await ref.read(supabaseClientProvider).auth.verifyOTP(
+      final response = await ref.read(supabaseClientProvider).auth.verifyOTP(
             type: OtpType.email,
             email: _emailController.text.trim(),
             token: _codeController.text.trim(),
           );
+      if (response.user != null) {
+        await PurchaseService.instance.identify(response.user!.id);
+      }
       // Yönlendirmeyi router yapar (oturum açıldığında /home'a düşer).
     } on AuthException catch (error) {
       if (mounted) setState(() => _error = error.message);

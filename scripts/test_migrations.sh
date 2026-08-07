@@ -8,7 +8,7 @@
 #   yanlış tip — hepsi burada yakalanır.
 #
 # NE YAPMAZ (bilerek)
-#   pgvector ve pgTAP gömülü dağıtımda yok; ikisi de VEKİLLENİR.
+#   pgvector, pgmq ve pgTAP gömülü dağıtımda yok; VEKİLLENİR.
 #   - vector(N)  → float8[] alanına düşürülür, ivfflat indeksi atlanır
 #   - pgtap      → yüklenmez, rls_test.sql çalıştırılmaz
 #   Yani embedding araması ve RLS testleri BURADA DOĞRULANMAZ.
@@ -23,10 +23,24 @@ WORK="${PGTEST_DIR:-/tmp/hikaye-pgtest}"
 # kullanıcıya düşeriz (CI konteynerlerinde sık karşılaşılan durum).
 RUNAS=""
 if [ "$(id -u)" -eq 0 ]; then
-  id -u pgtest >/dev/null 2>&1 || useradd -m pgtest
-  RUNAS="pgtest"
+  if id -u pgtest >/dev/null 2>&1; then
+    RUNAS="pgtest"
+  else
+    # Minimal konteynerlerde useradd/PAM audit kullanılamayabilir. PostgreSQL
+    # için yalnız ayrıcalıksız bir uid gerekir; sistemdeki nobody yeterlidir.
+    RUNAS="nobody"
+  fi
 fi
-as_pg() { if [ -n "$RUNAS" ]; then su "$RUNAS" -c "$*"; else bash -c "$*"; fi; }
+as_pg() {
+  if [ -n "$RUNAS" ]; then
+    # `su` bazı sandbox/CI konteynerlerinde PAM audit arayüzü olmadığı için
+    # komutu çalıştırmadan düşer. runuser root'tan ayrıcalıksız kullanıcıya
+    # geçiş için PAM oturumu gerektirmeyen sistem aracıdır.
+    runuser -u "$RUNAS" -- bash -c "$*"
+  else
+    bash -c "$*"
+  fi
+}
 PGBIN="${PGBIN:-$WORK/node_modules/@embedded-postgres/linux-x64/native/bin}"
 PGDATA="$WORK/data"
 SOCKET="$WORK/socket"
@@ -83,12 +97,27 @@ create or replace function auth.role() returns text language sql stable as $$
   select coalesce(current_setting('request.jwt.claims', true)::jsonb ->> 'role', 'anon');
 $$;
 
--- pgmq vekili: kuyruk çağrıları migration'larda yalnızca seed.sql'de geçer.
+-- pgmq vekili: wrapper migration'ının imzasını ve seed'i doğrularız; gerçek
+-- kuyruk davranışı Supabase CLI işinde extension ile ayrıca doğrulanır.
 create or replace function pgmq.create(queue_name text) returns void
 language plpgsql as $$ begin return; end $$;
+create or replace function pgmq.send(queue_name text, msg jsonb) returns bigint
+language sql as $$ select 1::bigint $$;
+create or replace function pgmq.read(queue_name text, vt integer, qty integer)
+returns table (
+  msg_id bigint,
+  read_ct integer,
+  enqueued_at timestamptz,
+  vt timestamptz,
+  message jsonb
+) language sql as $$
+  select 1::bigint, 1::integer, now(), now(), '{}'::jsonb where false;
+$$;
+create or replace function pgmq.delete(queue_name text, msg_id bigint) returns boolean
+language sql as $$ select true $$;
 SQL
 
-echo "▸ Eksik eklentiler vekilleniyor (vector, pgtap yok)"
+echo "▸ Eksik eklentiler vekilleniyor (vector, pgmq, pgtap yok)"
 run <<'SQL'
 -- pgvector YOK: vector(N) tipini float8[] üzerinden taklit ediyoruz ki
 -- şemanın geri kalanı doğrulanabilsin.

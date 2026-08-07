@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/app_router.dart';
+import '../../../../core/purchases/purchase_service.dart';
 import '../../../story_chat/story_chat_providers.dart';
 
 /// Ayarlar.
@@ -82,6 +83,7 @@ class SettingsScreen extends ConsumerWidget {
     // Çıkışta yerel kopya da gider: ortak kullanılan bir telefonda önceki
     // kullanıcının hikâyesi görünmemeli.
     await ref.read(storyChatLocalDataSourceProvider).wipe();
+    await PurchaseService.instance.resetIdentity();
     await ref.read(supabaseClientProvider).auth.signOut();
     if (context.mounted) context.go(AppRoutes.auth);
   }
@@ -118,6 +120,7 @@ class SettingsScreen extends ConsumerWidget {
       // silmemelidir. Uç, ilişkili tüm satırları cascade ile kaldırır.
       await ref.read(supabaseClientProvider).functions.invoke('delete-account');
       await ref.read(storyChatLocalDataSourceProvider).wipe();
+      await PurchaseService.instance.resetIdentity();
       await ref.read(supabaseClientProvider).auth.signOut();
 
       if (context.mounted) context.go(AppRoutes.auth);

@@ -1,6 +1,6 @@
 """Migration duman testi için ön işlemci.
 
-Gömülü PostgreSQL'de pgvector yok. sed ile satır bazlı filtrelemek yanlış:
+Gömülü PostgreSQL'de pgvector/pgmq yok. sed ile satır bazlı filtrelemek yanlış:
 `create index ... using ivfflat ...` ifadesi birden çok satıra yayılır ve
 yarısını yorumlamak söz dizimi hatası üretir. Bu yüzden noktalı virgülle
 ayrılmış İFADE bazında çalışıyoruz.
@@ -14,6 +14,7 @@ import sys
 SKIP_PATTERNS = [
     re.compile(r"using\s+ivfflat", re.I),
     re.compile(r"create\s+extension.*\bvector\b", re.I),
+    re.compile(r"create\s+extension.*\bpgmq\b", re.I),
 ]
 
 source = sys.stdin.read()
@@ -53,7 +54,7 @@ for statement in out:
     if any(p.search(statement) for p in SKIP_PATTERNS):
         skipped += 1
         first = statement.strip().splitlines()[0][:70] if statement.strip() else ""
-        result.append(f"-- [vekil] pgvector yok, atlandı: {first}")
+        result.append(f"-- [vekil] ortamda olmayan eklenti/indeks atlandı: {first}")
     else:
         result.append(statement)
 

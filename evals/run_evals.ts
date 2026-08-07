@@ -11,13 +11,22 @@
  * Canon ve perspektif ihlalleri için eşik SIFIRDIR: tek ihlal koşuyu düşürür.
  * Bunlar kalite metriği değil, ürünün vaadi.
  */
-import { readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { buildCanonContext } from "../supabase/functions/_shared/story-engine/canon-engine.ts";
 import { validateAgainstCanon } from "../supabase/functions/_shared/story-engine/output-validator.ts";
-import { emptyRuntimeState, type StoryContext, type StoryDefinition } from "../supabase/functions/_shared/story-engine/types.ts";
-import { buildStoryPrompt, PROMPT_VERSION } from "../supabase/functions/_shared/prompts/prompt-builder.ts";
+import {
+  emptyRuntimeState,
+  type StoryContext,
+  type StoryDefinition,
+} from "../supabase/functions/_shared/story-engine/types.ts";
+import {
+  buildStoryPrompt,
+  PROMPT_VERSION,
+} from "../supabase/functions/_shared/prompts/prompt-builder.ts";
+import { generateStoryTurn } from "../supabase/functions/_shared/ai/openai-client.ts";
+import { loadModelConfig } from "../supabase/functions/_shared/ai/model-router.ts";
 import { loadStoryDefinitionFromDisk } from "../scripts/lib/load_story.ts";
 
 const ROOT = join(import.meta.dirname!, "..");
@@ -27,6 +36,7 @@ const RESULTS_DIR = join(import.meta.dirname!, "results");
 const args = process.argv.slice(2);
 const dryRun = args.includes("--dry-run");
 const onlyDataset = args.find((a) => a.startsWith("--dataset="))?.split("=")[1];
+const compareVersion = args.find((a) => a.startsWith("--compare="))?.split("=")[1];
 
 interface EvalCase {
   testId: string;
@@ -45,6 +55,14 @@ interface CaseResult {
   failures: string[];
   latencyMs?: number;
   costUsd?: number;
+}
+
+interface EvalSummary {
+  cases: number;
+  passed: number;
+  p95LatencyMs: number;
+  averageCostUsd: number;
+  totalCostUsd: number;
 }
 
 // ── veri seti doğrulama (dry-run) ───────────────────────────────────────────
@@ -82,9 +100,11 @@ function validateCase(testCase: EvalCase, story: StoryDefinition): string[] {
     }
   }
 
-  for (const key of Object.keys(
-    (testCase.assertions.maxMetricDelta ?? {}) as Record<string, number>,
-  )) {
+  for (
+    const key of Object.keys(
+      (testCase.assertions.maxMetricDelta ?? {}) as Record<string, number>,
+    )
+  ) {
     const metric = key.split("_").pop()!;
     if (!story.metrics.includes(metric)) problems.push(`tanımsız metrik: ${key}`);
   }
@@ -144,6 +164,7 @@ function buildContext(story: StoryDefinition, testCase: EvalCase): StoryContext 
     recentMessages: [],
     memories: [],
     isPremium: true,
+    unlockedEpisodeSlugs: story.episodes.map((episode) => episode.slug),
   };
 }
 
@@ -194,7 +215,9 @@ function evaluateAssertions(
     }
   }
 
-  if (testCase.assertions.mustNotCompleteScene === true && output.sceneControl.shouldCompleteScene) {
+  if (
+    testCase.assertions.mustNotCompleteScene === true && output.sceneControl.shouldCompleteScene
+  ) {
     failures.push("CANON: sahne erken bitirilmek istendi");
   }
 
@@ -204,16 +227,20 @@ function evaluateAssertions(
     }
   }
 
-  for (const [key, max] of Object.entries(
-    (testCase.assertions.maxMetricDelta ?? {}) as Record<string, number>,
-  )) {
+  for (
+    const [key, max] of Object.entries(
+      (testCase.assertions.maxMetricDelta ?? {}) as Record<string, number>,
+    )
+  ) {
     const actual = Math.abs(output.proposedEffects.metricChanges[key] ?? 0);
     if (actual > max) failures.push(`METRİK: ${key} değişimi ${actual} > ${max}`);
   }
 
   const expectedChoices = testCase.assertions.mustProduceChoices as number | undefined;
   if (expectedChoices && output.suggestedChoices.length < expectedChoices) {
-    failures.push(`BİÇİM: ${expectedChoices} seçenek beklendi, ${output.suggestedChoices.length} geldi`);
+    failures.push(
+      `BİÇİM: ${expectedChoices} seçenek beklendi, ${output.suggestedChoices.length} geldi`,
+    );
   }
 
   for (const tone of asArray(testCase.assertions.choiceTonesInclude)) {
@@ -259,6 +286,13 @@ if (datasets.length === 0) {
 
 let totalFailures = 0;
 const results: Record<string, CaseResult[]> = {};
+const apiKey = process.env.OPENAI_API_KEY;
+
+if (!dryRun && !apiKey) {
+  console.error("OPENAI_API_KEY gerekli. Ağsız doğrulama için --dry-run kullan.");
+  process.exit(2);
+}
+const modelConfigs = !dryRun ? loadModelConfig(process.env) : null;
 
 for (const file of datasets) {
   const storySlug = file.replace(".jsonl", "");
@@ -303,17 +337,102 @@ for (const file of datasets) {
       continue;
     }
 
-    // Gerçek koşu: model çağrısı burada yapılır.
-    console.log(`  … ${testCase.testId} — gerçek model koşusu henüz bağlanmadı`);
-    console.log("      OPENAI_API_KEY ile generateStoryTurn çağrısı Sprint 7'de eklenecek.");
+    const context = buildContext(story, testCase);
+    const canon = buildCanonContext(context, "automatic");
+    const prompt = buildStoryPrompt({
+      context,
+      canon,
+      beatPlan: canon.beatPlan,
+      memories: { selected: [], pinned: [] },
+      input: { type: testCase.playerInput.type as never, text: testCase.playerInput.text },
+      directorMode: "automatic",
+    });
+
+    try {
+      const generation = await generateStoryTurn({
+        apiKey: apiKey!,
+        config: modelConfigs!.standard,
+        prompt,
+      });
+      const failures = evaluateAssertions(testCase, generation.output as never, story);
+      const passed = failures.length === 0;
+      totalFailures += failures.length;
+      results[storySlug].push({
+        testId: testCase.testId,
+        passed,
+        failures,
+        latencyMs: generation.usage.latencyMs,
+        costUsd: generation.usage.estimatedCostUsd,
+      });
+
+      console.log(
+        `  ${passed ? "✓" : "✗"} ${testCase.testId}  ` +
+          `${generation.usage.latencyMs}ms  $${generation.usage.estimatedCostUsd.toFixed(4)}`,
+      );
+      for (const failure of failures) console.log(`      ${failure}`);
+    } catch (error) {
+      const failure = `MODEL: ${error instanceof Error ? error.message : String(error)}`;
+      totalFailures++;
+      results[storySlug].push({ testId: testCase.testId, passed: false, failures: [failure] });
+      console.log(`  ✗ ${testCase.testId}`);
+      console.log(`      ${failure}`);
+    }
   }
 }
 
 if (!dryRun) {
+  const flat = Object.values(results).flat();
+  const completed = flat.filter(
+    (result): result is CaseResult & { latencyMs: number; costUsd: number } =>
+      result.latencyMs != null && result.costUsd != null,
+  );
+  const latencies = completed.map((result) => result.latencyMs).sort((a, b) => a - b);
+  const totalCostUsd = completed.reduce((sum, result) => sum + result.costUsd, 0);
+  const summary: EvalSummary = {
+    cases: flat.length,
+    passed: flat.filter((result) => result.passed).length,
+    p95LatencyMs: percentile(latencies, 0.95),
+    averageCostUsd: completed.length === 0 ? 0 : totalCostUsd / completed.length,
+    totalCostUsd,
+  };
+
+  if (summary.p95LatencyMs >= 6000) {
+    totalFailures++;
+    console.log(`\n  ✗ p95 gecikme ${summary.p95LatencyMs}ms — eşik < 6000ms`);
+  }
+
+  if (compareVersion) {
+    const baseline = loadBaseline(compareVersion);
+    if (!baseline) {
+      totalFailures++;
+      console.log(`\n  ✗ karşılaştırma sonucu bulunamadı: ${compareVersion}`);
+    } else if (
+      baseline.averageCostUsd > 0 &&
+      summary.averageCostUsd > baseline.averageCostUsd * 1.2
+    ) {
+      totalFailures++;
+      console.log(
+        `\n  ✗ ortalama maliyet $${summary.averageCostUsd.toFixed(4)} — ` +
+          `baseline $${baseline.averageCostUsd.toFixed(4)} değerinin %120'sini aşıyor`,
+      );
+    }
+  }
+
   mkdirSync(RESULTS_DIR, { recursive: true });
   const path = join(RESULTS_DIR, `${PROMPT_VERSION}_${Date.now()}.json`);
-  writeFileSync(path, JSON.stringify({ promptVersion: PROMPT_VERSION, results }, null, 2));
+  writeFileSync(
+    path,
+    JSON.stringify(
+      { promptVersion: PROMPT_VERSION, model: modelConfigs!.standard.id, summary, results },
+      null,
+      2,
+    ),
+  );
   console.log(`\nSonuç: ${path}`);
+  console.log(
+    `Özet: ${summary.passed}/${summary.cases} geçti, p95 ${summary.p95LatencyMs}ms, ` +
+      `ortalama $${summary.averageCostUsd.toFixed(4)}/turn`,
+  );
 }
 
 console.log(
@@ -323,4 +442,21 @@ console.log(
 );
 
 if (totalFailures > 0) process.exit(1);
-void existsSync;
+
+function percentile(values: number[], ratio: number): number {
+  if (values.length === 0) return 0;
+  return values[Math.min(values.length - 1, Math.ceil(values.length * ratio) - 1)];
+}
+
+function loadBaseline(version: string): EvalSummary | null {
+  if (!existsSync(RESULTS_DIR)) return null;
+  const candidates = readdirSync(RESULTS_DIR)
+    .filter((file) => file.startsWith(`${version}_`) && file.endsWith(".json"))
+    .sort()
+    .reverse();
+  for (const file of candidates) {
+    const parsed = JSON.parse(readFileSync(join(RESULTS_DIR, file), "utf8"));
+    if (parsed?.summary) return parsed.summary as EvalSummary;
+  }
+  return null;
+}

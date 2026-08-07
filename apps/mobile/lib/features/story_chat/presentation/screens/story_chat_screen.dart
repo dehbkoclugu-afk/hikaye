@@ -61,7 +61,7 @@ class StoryChatScreen extends ConsumerWidget {
             SafeArea(
               child: Column(
                 children: [
-                  const CharacterStrip(),
+                  CharacterStrip(messages: state.messages),
                   Expanded(
                     child: MessageTimeline(
                       messages: state.messages,

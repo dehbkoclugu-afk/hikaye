@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/app.dart';
 import 'core/config/environment.dart';
+import 'core/purchases/purchase_service.dart';
 
 /// Uygulama başlangıcı.
 ///
@@ -20,6 +22,18 @@ Future<void> bootstrap() async {
     url: Environment.supabaseUrl,
     anonKey: Environment.supabaseAnonKey,
     authOptions: const FlutterAuthClientOptions(autoRefreshToken: true),
+  );
+
+  // RevenueCat kimliği Supabase kullanıcı id'siyle aynıdır; webhook bu id ile
+  // server-side entitlement ve cüzdan kaydını günceller.
+  final revenueCatKey = Platform.isIOS
+      ? Environment.revenueCatIosKey
+      : Platform.isAndroid
+          ? Environment.revenueCatAndroidKey
+          : '';
+  await PurchaseService.instance.configure(
+    apiKey: revenueCatKey,
+    appUserId: Supabase.instance.client.auth.currentUser?.id,
   );
 
   await SentryFlutter.init(

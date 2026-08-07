@@ -10,7 +10,7 @@
  *
  * Kullanım:
  *   node --experimental-strip-types scripts/import_story_content.ts --dry-run
- *   node --experimental-strip-types scripts/import_story_content.ts --env=staging
+ *   SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node --experimental-strip-types scripts/import_story_content.ts
  */
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
@@ -182,12 +182,14 @@ async function importBundle(bundle: StoryBundle) {
   );
 
   // Yayımlanmış aynı sürüm var mı?
-  const { data: existing } = await client
+  const existingResult = await client
     .from("stories")
     .select("id, status, config")
     .eq("slug", rows.story.slug)
     .eq("version", rows.story.version)
     .maybeSingle();
+  if (existingResult.error) throw existingResult.error;
+  const existing = existingResult.data;
 
   if (existing?.status === "published") {
     if (existing.config?.contentHash === bundle.contentHash) {
@@ -200,34 +202,44 @@ async function importBundle(bundle: StoryBundle) {
     );
   }
 
-  const storyId = existing?.id ??
-    (await client.from("stories").insert(rows.story).select("id").single()).data!.id;
+  let storyId = existing?.id;
+  if (!storyId) {
+    const inserted = await client.from("stories").insert(rows.story).select("id").single();
+    if (inserted.error) throw inserted.error;
+    storyId = inserted.data.id;
+  }
 
   if (existing) {
-    await client.from("stories").update(rows.story).eq("id", storyId);
+    const updated = await client.from("stories").update(rows.story).eq("id", storyId);
+    if (updated.error) throw updated.error;
     // Taslak sürümde alt kayıtlar tazelenir.
     for (const table of ["story_beats", "scenes", "characters", "story_secrets", "story_endings", "episodes", "story_localizations"]) {
       if (table === "story_beats") continue; // scenes cascade ile siler
-      await client.from(table).delete().eq("story_id", storyId);
+      const deleted = await client.from(table).delete().eq("story_id", storyId);
+      if (deleted.error) throw deleted.error;
     }
   }
 
-  await client.from("story_localizations").insert(
+  const localizations = await client.from("story_localizations").insert(
     rows.storyLocalizations.map((r) => ({ ...r, story_id: storyId })),
   );
+  if (localizations.error) throw localizations.error;
 
-  const { data: episodeRows } = await client
+  const episodeResult = await client
     .from("episodes")
-    .insert(rows.episodes.map((r) => ({ ...r, story_id: storyId })))
+    .insert(rows.episodes.map((r: Record<string, any>) => ({ ...r, story_id: storyId })))
     .select("id, slug");
+  if (episodeResult.error) throw episodeResult.error;
+  const episodeRows = episodeResult.data;
 
   const episodeIdBySlug = new Map((episodeRows ?? []).map((e) => [e.slug, e.id]));
 
-  await client.from("characters").insert(
+  const characterResult = await client.from("characters").insert(
     rows.characters.map((r) => ({ ...r, story_id: storyId })),
   );
+  if (characterResult.error) throw characterResult.error;
 
-  const { data: sceneRows } = await client
+  const sceneResult = await client
     .from("scenes")
     .insert(
       rows.scenes.map(({ episode_slug, ...r }) => ({
@@ -237,23 +249,28 @@ async function importBundle(bundle: StoryBundle) {
       })),
     )
     .select("id, slug");
+  if (sceneResult.error) throw sceneResult.error;
+  const sceneRows = sceneResult.data;
 
   const sceneIdBySlug = new Map((sceneRows ?? []).map((s) => [s.slug, s.id]));
 
-  await client.from("story_beats").insert(
+  const beatResult = await client.from("story_beats").insert(
     rows.beats.map(({ scene_slug, ...r }) => ({
       ...r,
       scene_id: sceneIdBySlug.get(scene_slug),
     })),
   );
+  if (beatResult.error) throw beatResult.error;
 
-  await client.from("story_secrets").insert(
+  const secretResult = await client.from("story_secrets").insert(
     rows.secrets.map((r) => ({ ...r, story_id: storyId })),
   );
+  if (secretResult.error) throw secretResult.error;
 
-  await client.from("story_endings").insert(
-    rows.endings.map((r) => ({ ...r, story_id: storyId })),
+  const endingResult = await client.from("story_endings").insert(
+    rows.endings.map((r: Record<string, any>) => ({ ...r, story_id: storyId })),
   );
+  if (endingResult.error) throw endingResult.error;
 
   console.log(`✓ ${rows.story.slug} v${rows.story.version} import edildi (${storyId}).`);
 }

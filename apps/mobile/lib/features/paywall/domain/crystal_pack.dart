@@ -3,8 +3,8 @@
 /// Ürün kimlikleri sunucudaki RevenueCat eşlemesiyle (CRYSTAL_PRODUCTS) AYNI
 /// olmalı; fiyat mağazadan gelir, buraya yazılmaz.
 ///
-/// Not: kristal yalnızca PAHALI EKSTRALAR içindir — bonus bölüm, sesli mesaj,
-/// sahne görseli. Hikâyenin kendisi kristalsiz de devam eder ve hiçbir seçenek
+/// Not: kristal yalnızca isteğe bağlı ekstra bölüm gibi PAHALI EKSTRALAR
+/// içindir. Ana hikâye akışı kristalsiz de devam eder ve hiçbir diyalog seçimi
 /// kristal arkasında kilitli değildir.
 class CrystalPack {
   const CrystalPack({

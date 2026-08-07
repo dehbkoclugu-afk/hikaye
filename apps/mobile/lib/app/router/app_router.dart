@@ -173,7 +173,6 @@ GoRouter createRouter() {
           ),
         ],
       ),
-      // TODO(sprint-2): onboarding
     ],
   );
 }

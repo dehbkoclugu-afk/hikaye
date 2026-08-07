@@ -93,5 +93,9 @@ abstract final class AppEvents {
   static const canonIssueReported = 'canon_issue_reported';
   static const branchCreated = 'branch_created';
   static const paywallViewed = 'paywall_viewed';
+  static const purchaseStarted = 'purchase_started';
+  static const purchaseCompleted = 'purchase_completed';
+  static const purchaseFailed = 'purchase_failed';
+  static const subscriptionRestored = 'subscription_restored';
   static const storyAbandoned = 'story_abandoned';
 }

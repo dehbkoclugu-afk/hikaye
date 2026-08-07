@@ -11,6 +11,18 @@
 Production anahtarları repoda tutulmaz; CI secret'ları ve Supabase ortam
 değişkenleri kullanılır.
 
+`deploy-supabase` workflow'u staging/production GitHub Environment seçilerek
+elle başlatılır. Her environment şu secret'ları taşır: `SUPABASE_ACCESS_TOKEN`,
+`SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`, `SUPABASE_URL`,
+`SUPABASE_SERVICE_ROLE_KEY`. Staging ayrıca canlı E2E smoke testi için
+`SUPABASE_ANON_KEY` taşır. Production environment'ına GitHub deployment approval
+kuralı eklenir; kod tarafında ayrı bir bypass yoktur.
+
+Deploy migration'ları uygular, doğrulanmış hikâye içeriğini idempotent biçimde
+import eder ve Edge Function'ları yayınlar. `staging-e2e` workflow'u geçici bir
+kullanıcıyla gerçek `story-start → story-turn` turu çalıştırır ve kullanıcıyı
+koşu sonunda siler.
+
 ## Hesap silme ve veri saklama
 
 `delete-account` ucu `auth.users` kaydını siler; public tablolar `on delete
@@ -26,6 +38,8 @@ görünmemeli.
 
 - [ ] `npm test` yeşil (motor + içerik + simülasyon)
 - [ ] `flutter analyze` ve `flutter test` yeşil
+- [ ] Android native build smoke yeşil
+- [ ] iOS simulator build smoke yeşil
 - [ ] Migration geri alınabilir mi? (`supabase db reset` temiz çalışıyor mu)
 - [ ] Yeni tablo eklendiyse RLS açıldı mı ve policy'ler yazıldı mı?
 - [ ] Prompt değiştiyse `PROMPT_VERSION` artırıldı mı ve eval seti geçti mi?
@@ -37,9 +51,9 @@ görünmemeli.
 1. `story_content/` altında düzenle
 2. `npm run validate:content` — kırık referans / erken sır kontrolü
 3. `npm run simulate` — çıkmaz sahne ve finalsiz yol kontrolü
-4. `scripts/import_story_content.ts --env=staging`
-5. Staging'de baştan sona bir oyun oyna
-6. `status = 'published'` ve `published_at` ile yayına al
+4. `deploy-supabase` ile staging'e gönder (import otomatik)
+5. `staging-e2e` canlı tur smoke testini geçir
+6. Staging'de baştan sona ürün kabul turu yap
 
 ## Feature flag ile açılış
 

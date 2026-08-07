@@ -98,9 +98,9 @@ Henüz doğrulanmayanlar:
 
 | Parça | Neden |
 |---|---|
-| RLS regresyon testleri (pgTAP) | gömülü PostgreSQL'de pgTAP yok → `supabase test db` gerekir |
-| Embedding araması (pgvector) | gömülü dağıtımda yok, `<=>` vekillendi |
-| Gerçek model koşusu (eval) | OPENAI_API_KEY + Sprint 7 |
+| RLS regresyon testleri (pgTAP) | gerçek Supabase CLI işinde çalışır; gömülü smoke'da pgTAP yok |
+| Embedding araması (pgvector) | pgTAP setinde gerçek `<=>` sıralama testi var; gömülü smoke'da vekillenir |
+| Gerçek model koşusu (eval) | runner bağlı; `OPENAI_API_KEY` ile `live-evals` elle çalıştırılır |
 | Uçtan uca bir turn | Supabase + OpenAI ile canlı ortam gerekir |
 
 ```bash

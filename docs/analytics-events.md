@@ -16,6 +16,7 @@ memory_corrected          checkpoint_created         branch_created
 scene_completed           episode_completed          story_abandoned
 paywall_viewed            purchase_started           purchase_completed
 purchase_failed           subscription_restored      canon_issue_reported
+episode_unlocked          free_chat_message
 ```
 
 ## Nerede yazılır?
@@ -25,6 +26,7 @@ purchase_failed           subscription_restored      canon_issue_reported
 | `turn_completed`, `turn_failed`, `episode_completed` | `story-turn` |
 | `story_started` | `story-start` |
 | `episode_unlocked` | `story-episode-unlock` |
+| `free_chat_message` | `story-free-chat` |
 | istemci olayları (`paywall_viewed`, `story_impression`, …) | `analytics-event` (toplu) |
 
 `_shared/analytics.ts` içindeki `sanitize()` iki savunma uygular: bilinen

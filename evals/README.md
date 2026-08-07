@@ -28,8 +28,10 @@ node --experimental-strip-types evals/run_evals.ts --compare=story_turn_v1.0.0
 ```
 
 Her koşu `evals/results/<prompt_version>_<timestamp>.json` altına yazılır.
+`--compare=<prompt_version>` aynı sürümün son kayıtlı sonucunu baseline alır ve
+ortalama turn maliyeti %20'den fazla yükselirse koşuyu kırmızıya çevirir.
 CI'da PR üzerinde otomatik çalışmaz (maliyet); prompt dosyalarına dokunan
-PR'larda elle tetiklenir ve sonuç PR'a yorum olarak eklenir.
+PR'larda `live-evals` workflow'u elle tetiklenir ve sonuç artifact olarak saklanır.
 
 ## Eşikler
 
