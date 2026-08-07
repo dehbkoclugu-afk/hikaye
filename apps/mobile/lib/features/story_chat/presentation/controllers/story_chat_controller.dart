@@ -1,6 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../../core/analytics/analytics_service.dart';
 import '../../../../core/errors/failure.dart';
 import '../../domain/entities/story_turn.dart';
 import '../../story_chat_providers.dart';
@@ -66,6 +67,14 @@ class StoryChatController extends _$StoryChatController {
       ),
     );
 
+    // Analitik: hangi giriş biçimi kullanılıyor? Serbest metin oranı ürünün
+    // "pasif okumuyor, başrol oluyor" vaadinin doğrudan ölçüsü.
+    ref.read(analyticsProvider).track(
+          input.choiceId != null ? AppEvents.choiceSelected : AppEvents.customInputUsed,
+          sessionId: sessionId,
+          properties: {'input_type': input.type.name},
+        );
+
     await _dispatch(input, idempotencyKey, pendingId);
   }
 
@@ -103,6 +112,12 @@ class StoryChatController extends _$StoryChatController {
     if (current == null || current.isGenerating) return;
 
     state = AsyncData(current.copyWith(directorMode: mode));
+    ref.read(analyticsProvider).track(
+          AppEvents.directorControlUsed,
+          sessionId: sessionId,
+          properties: {'mode': mode.name},
+        );
+
     await sendInput(
       const StoryTurnInput(type: StoryInputType.directorAction, text: ''),
     );
@@ -116,6 +131,8 @@ class StoryChatController extends _$StoryChatController {
           sessionId: sessionId,
           messageId: messageId,
         );
+
+    ref.read(analyticsProvider).track(AppEvents.memoryPinned, sessionId: sessionId);
 
     state = AsyncData(
       current.copyWith(
@@ -136,6 +153,12 @@ class StoryChatController extends _$StoryChatController {
           sessionId: sessionId,
           messageId: messageId,
           reason: reason,
+        );
+
+    ref.read(analyticsProvider).track(
+          AppEvents.canonIssueReported,
+          sessionId: sessionId,
+          properties: {'reason': reason},
         );
   }
 

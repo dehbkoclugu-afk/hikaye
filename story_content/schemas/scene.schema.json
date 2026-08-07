@@ -1,0 +1,178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://secretchapters.app/schemas/scene.json",
+  "title": "Sahne",
+  "description": "Bir sahne dosyası. Editörde otomatik tamamlama ve anlık hata için: dosyanın başına \"$schema\": \"../../schemas/scene.schema.json\" ekleyin. Anlamsal kontroller (kırık referans, erken sır, ulaşılamayan final) bu şemayla YAKALANMAZ; onlar için npm run validate:content çalıştırın.",
+  "type": "object",
+  "required": ["slug", "sceneType", "orderIndex", "directorConfig"],
+  "additionalProperties": true,
+  "properties": {
+    "slug": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+    "episodeSlug": { "type": ["string", "null"], "pattern": "^[a-z0-9_]+$" },
+    "sceneType": {
+      "enum": ["intro", "dialogue", "confrontation", "montage", "ending"]
+    },
+    "orderIndex": { "type": "integer", "minimum": 1 },
+    "entryCondition": { "$ref": "#/$defs/condition" },
+    "completionCondition": { "$ref": "#/$defs/condition" },
+    "directorConfig": {
+      "type": "object",
+      "required": [
+        "location", "participants", "openingEmotion", "targetEmotion",
+        "endingEmotion", "minimumTurns", "maximumTurns", "requiredBeats",
+        "forbiddenReveals"
+      ],
+      "properties": {
+        "location": { "type": "string", "minLength": 3 },
+        "participants": {
+          "type": "array",
+          "items": { "type": "string" },
+          "contains": { "const": "player" },
+          "description": "Oyuncu her sahnede vardır; 'player' listede olmalı."
+        },
+        "openingEmotion": { "type": "string" },
+        "targetEmotion": { "type": "string" },
+        "endingEmotion": { "type": "string" },
+        "minimumTurns": { "type": "integer", "minimum": 1 },
+        "maximumTurns": { "type": "integer", "minimum": 2 },
+        "requiredBeats": { "type": "array", "items": { "type": "string" } },
+        "forbiddenReveals": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Bu sahnede AÇILAMAYACAK sırlar. Dikkat: bir sır tüm sahnelerde yasaklıysa hiç açılamaz ve ona bağlı final ulaşılmaz olur."
+        },
+        "nextSceneSlug": { "type": ["string", "null"] },
+        "nextSceneOptions": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Dallanma. Adaylar sırayla denenir, entryCondition'ı sağlanan ilki seçilir."
+        },
+        "checkpointLabel": { "type": "string" }
+      }
+    },
+    "staticOpening": {
+      "type": "object",
+      "description": "Sahnenin AI'sız açılışı. Her oyuncu aynı güçlü girişi görür, maliyeti sıfırdır.",
+      "properties": {
+        "narration": { "type": "string" },
+        "messages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["characterSlug", "text"],
+            "properties": {
+              "characterSlug": { "type": "string" },
+              "text": { "type": "string" },
+              "emotion": { "$ref": "#/$defs/emotion" }
+            }
+          }
+        },
+        "choices": { "type": "array", "items": { "$ref": "#/$defs/choice" } }
+      }
+    },
+    "beats": { "type": "array", "items": { "$ref": "#/$defs/beat" } }
+  },
+  "$defs": {
+    "emotion": {
+      "enum": [
+        "neutral", "amused", "angry", "hurt", "jealous",
+        "vulnerable", "affectionate", "shocked"
+      ]
+    },
+    "choice": {
+      "type": "object",
+      "required": ["id", "label", "tone", "inputType"],
+      "properties": {
+        "id": { "type": "string" },
+        "label": { "type": "string", "maxLength": 140 },
+        "tone": { "enum": ["safe", "bold", "vulnerable", "unexpected"] },
+        "inputType": { "enum": ["dialogue", "action", "inner_thought"] }
+      }
+    },
+    "beat": {
+      "type": "object",
+      "required": ["slug", "description", "triggerCondition", "effects"],
+      "properties": {
+        "slug": { "type": "string", "pattern": "^beat_[a-z0-9_]+$" },
+        "description": { "type": "string", "minLength": 10 },
+        "priority": {
+          "type": "integer",
+          "description": "Aynı sahnede EŞİT öncelik vermeyin: seçim dizi sırasına kalır ve bir dal hiç oynanmayabilir."
+        },
+        "isRequired": { "type": "boolean" },
+        "triggerCondition": { "$ref": "#/$defs/condition" },
+        "effects": { "$ref": "#/$defs/effects" }
+      }
+    },
+    "effects": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "setFlags": { "type": "object", "additionalProperties": { "type": "boolean" } },
+        "metricChanges": { "type": "object", "additionalProperties": { "type": "integer" } },
+        "setFacts": { "type": "object", "additionalProperties": { "type": "string" } },
+        "completeBeats": { "type": "array", "items": { "type": "string" } },
+        "revealSecrets": { "type": "array", "items": { "type": "string" } },
+        "openThreads": { "type": "array", "items": { "type": "string" } },
+        "closeThreads": { "type": "array", "items": { "type": "string" } },
+        "setEmotionalPhase": { "type": "string" },
+        "addMemories": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["memoryType", "content", "visibilityScope"],
+            "properties": {
+              "memoryType": {
+                "enum": [
+                  "fact", "promise", "preference", "conflict", "romantic_moment",
+                  "revelation", "decision", "relationship_change",
+                  "character_observation", "world_event"
+                ]
+              },
+              "content": { "type": "string", "maxLength": 240 },
+              "importance": { "type": "number", "minimum": 0, "maximum": 1 },
+              "emotionalWeight": { "type": "number", "minimum": -1, "maximum": 1 },
+              "visibilityScope": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "Bu anıyı KİMLER bilir. Yalnızca 'player' ise karakterler bilemez. Sahnede olmayan karakter yazılamaz."
+              }
+            }
+          }
+        }
+      }
+    },
+    "condition": {
+      "description": "Koşul dili. Boş nesne {} = her zaman doğru.",
+      "type": "object",
+      "properties": {
+        "all": { "type": "array", "items": { "$ref": "#/$defs/condition" } },
+        "any": { "type": "array", "items": { "$ref": "#/$defs/condition" } },
+        "not": { "$ref": "#/$defs/condition" },
+        "always": { "const": true },
+        "flag": {
+          "type": "object",
+          "required": ["key", "equals"],
+          "properties": { "key": { "type": "string" }, "equals": { "type": "boolean" } }
+        },
+        "metric": {
+          "type": "object",
+          "required": ["key"],
+          "properties": {
+            "key": { "type": "string" },
+            "gte": { "type": "integer" },
+            "lte": { "type": "integer" }
+          }
+        },
+        "beatCompleted": { "type": "string" },
+        "beatNotCompleted": { "type": "string" },
+        "secretRevealed": { "type": "string" },
+        "secretNotRevealed": { "type": "string" },
+        "turnNumber": { "type": "object" },
+        "sceneTurnNumber": { "type": "object" },
+        "fact": { "type": "object" },
+        "threadActive": { "type": "string" }
+      }
+    }
+  }
+}

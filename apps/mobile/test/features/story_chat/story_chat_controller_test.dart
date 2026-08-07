@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:secret_chapters/core/analytics/analytics_service.dart';
 import 'package:secret_chapters/core/errors/failure.dart';
 import 'package:secret_chapters/features/story_chat/domain/entities/story_turn.dart';
 import 'package:secret_chapters/features/story_chat/domain/repositories/story_chat_repository.dart';
@@ -10,6 +11,26 @@ import 'package:secret_chapters/features/story_chat/presentation/controllers/sto
 import 'package:secret_chapters/features/story_chat/story_chat_providers.dart';
 
 class MockStoryChatRepository extends Mock implements StoryChatRepository {}
+
+/// Analitik testlerde ağa çıkmaz. Sahte servis, controller'ın olay
+/// göndermeye çalışmasının testi düşürmediğini de doğrular.
+class FakeAnalyticsService implements AnalyticsService {
+  final List<String> events = [];
+
+  @override
+  void track(String event, {String? sessionId, Map<String, dynamic> properties = const {}}) {
+    events.add(event);
+  }
+
+  @override
+  Future<void> flush() async {}
+
+  @override
+  void dispose() {}
+
+  @override
+  noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 const _sessionId = 'session-1';
 
@@ -37,9 +58,17 @@ void main() {
     );
   });
 
+  late FakeAnalyticsService analytics;
+
   ProviderContainer createContainer() {
+    analytics = FakeAnalyticsService();
     final container = ProviderContainer(
-      overrides: [storyChatRepositoryProvider.overrideWithValue(repository)],
+      overrides: [
+        storyChatRepositoryProvider.overrideWithValue(repository),
+        // Supabase testlerde başlatılmaz; analitik provider'ı gerçek istemciye
+        // bağlanmaya çalışırsa test düşer.
+        analyticsProvider.overrideWithValue(analytics),
+      ],
     );
     addTearDown(container.dispose);
     return container;
@@ -219,5 +248,35 @@ void main() {
 
     final state = container.read(storyChatControllerProvider(_sessionId)).requireValue;
     expect(state.shouldWarnQuota, isTrue);
+  });
+
+  test('serbest metin ve hazır seçim ayrı olaylarla ölçülür', () async {
+    // Bu oran ürünün "pasif okumuyor, başrol oluyor" vaadinin doğrudan
+    // ölçüsü; iki girdi biçimi karışırsa metrik anlamını yitirir.
+    when(() => repository.sendTurn(
+          sessionId: any(named: 'sessionId'),
+          input: any(named: 'input'),
+          clientStateVersion: any(named: 'clientStateVersion'),
+          idempotencyKey: any(named: 'idempotencyKey'),
+          directorMode: any(named: 'directorMode'),
+        )).thenAnswer((_) async => successResult());
+
+    final container = createContainer();
+    final controller = await readyController(container);
+
+    await controller.sendInput(StoryTurnInput.dialogue('kendi cümlem'));
+    await controller.sendInput(
+      StoryTurnInput.choice(
+        const StoryChoice(
+          id: 'a',
+          label: 'hazır seçenek',
+          tone: ChoiceTone.safe,
+          inputType: StoryInputType.dialogue,
+        ),
+      ),
+    );
+
+    expect(analytics.events, contains('custom_input_used'));
+    expect(analytics.events, contains('choice_selected'));
   });
 }

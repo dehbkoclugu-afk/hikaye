@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:go_router/go_router.dart';
+
+import '../../../../app/router/app_router.dart';
+import '../../../../core/analytics/analytics_service.dart';
 import '../../../../core/errors/failure.dart';
 
 /// Paywall.
@@ -10,14 +14,31 @@ import '../../../../core/errors/failure.dart';
 ///    veya aptal duruma düşürmez.
 ///  - Paywall sahnenin ORTASINDA değil, sahne sonunda gösterilir.
 ///  - Ana teklif abonelik; kristal yalnızca pahalı ekstralar için.
-class PaywallScreen extends ConsumerWidget {
+class PaywallScreen extends ConsumerStatefulWidget {
   const PaywallScreen({this.trigger, super.key});
 
   /// Paywall'ı hangi hata tetikledi — başlık buna göre değişir.
   final AppFailure? trigger;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PaywallScreen> createState() => _PaywallScreenState();
+}
+
+class _PaywallScreenState extends ConsumerState<PaywallScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Paywall'ı NE tetikledi sorusu dönüşümün en açıklayıcı boyutu:
+    // kota dolduğunda mı, kilitli bölümde mi, kristal yetmediğinde mi?
+    ref.read(analyticsProvider).track(
+          AppEvents.paywallViewed,
+          properties: {'trigger': widget.trigger.runtimeType.toString()},
+        );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final trigger = widget.trigger;
     final (title, subtitle) = switch (trigger) {
       DailyQuotaFailure() => (
           'Bugünlük hakkın doldu',
@@ -68,6 +89,17 @@ class PaywallScreen extends ConsumerWidget {
               child: const Text('Satın alımları geri yükle'),
             ),
           ),
+
+          if (trigger is InsufficientCrystalsFailure) ...[
+            const Divider(height: 40),
+            Center(
+              child: TextButton.icon(
+                onPressed: () => context.push(AppRoutes.crystalStore),
+                icon: const Icon(Icons.diamond_outlined),
+                label: const Text('Tek seferlik kristal al'),
+              ),
+            ),
+          ],
 
           if (trigger is DailyQuotaFailure) ...[
             const Divider(height: 40),

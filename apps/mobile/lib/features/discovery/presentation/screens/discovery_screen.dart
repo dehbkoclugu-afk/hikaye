@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/analytics/analytics_service.dart';
 import '../../domain/story_summary.dart';
 import '../controllers/discovery_controller.dart';
 import '../widgets/story_card.dart';
@@ -32,10 +33,10 @@ class DiscoveryScreen extends ConsumerWidget {
                 const SliverAppBar.large(title: Text('Secret Chapters')),
                 if (inProgress.isNotEmpty) ...[
                   const _SectionHeader('Devam ettiklerin'),
-                  _StoryRow(stories: inProgress, onTap: (s) => _open(context, s)),
+                  _StoryRow(stories: inProgress, onTap: (s) => _open(context, ref, s)),
                 ],
                 const _SectionHeader('Yeni bir hikâyeye başla'),
-                _StoryGrid(stories: fresh, onTap: (s) => _open(context, s)),
+                _StoryGrid(stories: fresh, onTap: (s) => _open(context, ref, s)),
               ],
             );
           },
@@ -44,7 +45,17 @@ class DiscoveryScreen extends ConsumerWidget {
     );
   }
 
-  void _open(BuildContext context, StorySummary story) {
+  void _open(BuildContext context, WidgetRef ref, StorySummary story) {
+    ref.read(analyticsProvider).track(
+          AppEvents.storyDetailOpened,
+          sessionId: story.activeSessionId,
+          properties: {
+            'story_slug': story.slug,
+            'is_premium': story.isPremium,
+            'in_progress': story.isInProgress,
+          },
+        );
+
     // Devam eden oturum varsa doğrudan sahneye; yoksa detay ekranına.
     if (story.activeSessionId != null) {
       context.push('/session/${story.activeSessionId}');

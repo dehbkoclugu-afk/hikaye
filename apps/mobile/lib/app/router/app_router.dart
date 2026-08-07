@@ -9,6 +9,7 @@ import '../../features/checkpoints/presentation/screens/branch_timeline_screen.d
 import '../../features/free_chat/presentation/screens/free_chat_picker_screen.dart';
 import '../../features/free_chat/presentation/screens/free_chat_screen.dart';
 import '../../features/discovery/presentation/screens/discovery_screen.dart';
+import '../../features/paywall/presentation/screens/crystal_store_screen.dart';
 import '../../features/paywall/presentation/screens/paywall_screen.dart';
 import '../../features/player_profile/presentation/screens/player_profile_builder_screen.dart';
 import '../../features/story_chat/domain/entities/story_turn.dart';
@@ -37,6 +38,7 @@ abstract final class AppRoutes {
   static const freeChat = '/session/:sessionId/chat/:characterSlug';
   static const episodeSummary = '/session/:sessionId/summary';
   static const paywall = '/paywall';
+  static const crystalStore = '/paywall/crystals';
   static const support = '/support';
   static const settings = '/settings';
   static const boundaries = '/settings/boundaries';
@@ -164,8 +166,14 @@ GoRouter createRouter() {
           fullscreenDialog: true,
           child: PaywallScreen(trigger: state.extra as AppFailure?),
         ),
+        routes: [
+          GoRoute(
+            path: 'crystals',
+            builder: (context, state) => const CrystalStoreScreen(),
+          ),
+        ],
       ),
-      // TODO(sprint-2): onboarding, crystalStore
+      // TODO(sprint-2): onboarding
     ],
   );
 }
