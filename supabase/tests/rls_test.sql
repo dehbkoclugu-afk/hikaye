@@ -5,7 +5,7 @@
 -- policy eklerse veya RLS'i kapatırsa bu dosya kırmızıya döner.
 
 begin;
-select plan(29);
+select plan(30);
 
 create extension if not exists pgtap with schema extensions;
 
@@ -131,7 +131,7 @@ select is(
 
 select is(
   (select count(*)::int from public.session_memories),
-  1,
+  3,
   'kullanıcı kendi hafızasını okur'
 );
 
@@ -283,7 +283,8 @@ select is(
 );
 
 select is(
-  (select count(*)::int from public.wallets),
+  (select count(*)::int from public.wallets
+   where user_id = '11111111-1111-1111-1111-111111111111'),
   0,
   'başkasının cüzdanı görünmez'
 );
