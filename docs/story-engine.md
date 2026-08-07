@@ -81,6 +81,16 @@ Tüm anılar prompt'a girmez. Skor:
 
 Prompt'a giren: **en iyi 8 anı + kullanıcının sabitlediği 3 anı + son 12 mesaj**.
 
+Semantik bileşen skorun **%40'ıdır** ve oyuncunun o anki mesajının embedding'i
+ile hesaplanır (`select_relevant_memories`, pgvector). Bu olmadan hafıza
+yalnızca "önemli ve yeni olan" demektir — oyuncu beş bölüm önce verdiği sözü
+sorduğunda o anı geri gelmez.
+
+Embedding çağrısı turn'e gecikme eklemesin diye **moderasyonla paralel**
+yapılır. Üretilemezse TypeScript skorlayıcıya düşülür (benzerlik bileşeni 0);
+bu bir düşüş modudur, varsayılan değil — `turn_completed` olayında
+`semantic_memory` alanıyla izlenir.
+
 Ağırlıklar iki yerde tanımlıdır ve **aynı kalmalıdır**:
 `memory-selector.ts` (MEMORY_WEIGHTS) ve `select_relevant_memories` SQL
 fonksiyonu. Embedding varsa DB tarafı, yoksa TypeScript tarafı çalışır.

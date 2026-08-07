@@ -18,6 +18,23 @@ paywall_viewed            purchase_started           purchase_completed
 purchase_failed           subscription_restored      canon_issue_reported
 ```
 
+## Nerede yazılır?
+
+| Olay | Nerede |
+|---|---|
+| `turn_completed`, `turn_failed`, `episode_completed` | `story-turn` |
+| `story_started` | `story-start` |
+| `episode_unlocked` | `story-episode-unlock` |
+| istemci olayları (`paywall_viewed`, `story_impression`, …) | `analytics-event` (toplu) |
+
+`_shared/analytics.ts` içindeki `sanitize()` iki savunma uygular: bilinen
+serbest-metin anahtarlarını (`player_input`, `content`, `text`, …) düşürür ve
+120 karakterden uzun string değerleri atar. İnsan hatası tek savunma hattı
+olmamalı.
+
+Bilinmeyen olay adları `analytics-event` ucunda sessizce düşürülür, istek
+reddedilmez: eski bir istemci sürümü yeni sunucuyu hataya düşürmemeli.
+
 ## Örnek
 
 ```json

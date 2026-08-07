@@ -24,6 +24,7 @@ import {
 import { loadStoryContext } from "../_shared/context-loader.ts";
 import { isEpisodeAccessible } from "../_shared/story-engine/episode-resolver.ts";
 import { one } from "../_shared/db.ts";
+import { track } from "../_shared/analytics.ts";
 
 Deno.serve(async (request) => {
   const preflight = handleOptions(request);
@@ -102,6 +103,17 @@ Deno.serve(async (request) => {
       });
       throw progressError;
     }
+
+    await track(admin, {
+      userId: user.id,
+      sessionId,
+      event: "episode_unlocked",
+      properties: {
+        story_slug: context.story.slug,
+        episode_slug: episodeSlug,
+        cost_crystals: episode.unlockCostCrystals,
+      },
+    });
 
     log("info", requestId, {
       event: "episode_unlocked",

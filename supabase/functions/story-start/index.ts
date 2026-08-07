@@ -17,6 +17,7 @@ import {
   serviceClient,
 } from "../_shared/http.ts";
 import { emptyRuntimeState } from "../_shared/story-engine/types.ts";
+import { track } from "../_shared/analytics.ts";
 
 Deno.serve(async (request) => {
   const preflight = handleOptions(request);
@@ -35,7 +36,7 @@ Deno.serve(async (request) => {
 
     const { data: story } = await admin
       .from("stories")
-      .select("id, version, entry_scene_slug, status, is_premium")
+      .select("id, slug, version, entry_scene_slug, status, is_premium")
       .eq("id", storyId)
       .eq("status", "published")
       .maybeSingle();
@@ -150,6 +151,13 @@ Deno.serve(async (request) => {
         unlocked_at: new Date().toISOString(),
       });
     }
+
+    await track(admin, {
+      userId: user.id,
+      sessionId: session.id,
+      event: "story_started",
+      properties: { story_slug: story.slug, is_premium: story.is_premium },
+    });
 
     return jsonResponse({
       sessionId: session.id,

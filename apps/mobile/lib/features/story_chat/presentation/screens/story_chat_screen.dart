@@ -67,6 +67,7 @@ class StoryChatScreen extends ConsumerWidget {
                       messages: state.messages,
                       isGenerating: state.isGenerating,
                       onPinMessage: controller.pinMessage,
+                      onReportMessage: controller.reportCanonIssue,
                     ),
                   ),
                   if (state.shouldWarnQuota)

@@ -127,6 +127,18 @@ class StoryChatController extends _$StoryChatController {
     );
   }
 
+  /// "Karakter bunu bilmemeliydi" raporu.
+  ///
+  /// Bu tablonun oranı ürünün canon sağlığının en dürüst göstergesidir:
+  /// yükseliyorsa yeni hikâye eklemeden önce motor düzeltilir.
+  Future<void> reportCanonIssue(String messageId, String reason) async {
+    await ref.read(storyChatRepositoryProvider).reportCanonIssue(
+          sessionId: sessionId,
+          messageId: messageId,
+          reason: reason,
+        );
+  }
+
   Future<void> _dispatch(
     StoryTurnInput input,
     String idempotencyKey,

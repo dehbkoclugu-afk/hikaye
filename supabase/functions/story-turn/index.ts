@@ -41,7 +41,7 @@ import {
 } from "../_shared/http.ts";
 import { enforceStoryAccess, loadStoryContext } from "../_shared/context-loader.ts";
 import { buildCanonContext } from "../_shared/story-engine/canon-engine.ts";
-import { selectRelevantMemories, shouldCompactMemory } from "../_shared/story-engine/memory-selector.ts";
+import { shouldCompactMemory } from "../_shared/story-engine/memory-selector.ts";
 import { applyEffectChain } from "../_shared/story-engine/effect-applier.ts";
 import { resolveSceneTransition } from "../_shared/story-engine/scene-resolver.ts";
 import { resolveEpisodeBoundary } from "../_shared/story-engine/episode-resolver.ts";
@@ -52,6 +52,8 @@ import { generateStoryTurn, OpenAIError } from "../_shared/ai/openai-client.ts";
 import { loadModelConfig, selectModelTier } from "../_shared/ai/model-router.ts";
 import { decideSafety, moderateText, quickLocalCheck } from "../_shared/ai/moderation.ts";
 import { one } from "../_shared/db.ts";
+import { embedQuery, retrieveMemories } from "../_shared/memory-retrieval.ts";
+import { latencyBucket, track } from "../_shared/analytics.ts";
 
 const INPUT_TYPES = ["dialogue", "action", "inner_thought", "choice", "director_action"];
 const DIRECTOR_MODES = [
@@ -117,11 +119,18 @@ Deno.serve(async (request) => {
     }
 
     const openAiKey = requireEnv("OPENAI_API_KEY");
-    const inputModeration = await moderateText({
-      apiKey: openAiKey,
-      model: Deno.env.get("OPENAI_MODEL_MODERATION") ?? "omni-moderation-latest",
-      text: body.input.text,
-    });
+
+    // Moderasyon ve sorgu embedding'i PARALEL: ikisi de üretimden önce
+    // gerekli, sıraya dizmek turn'e boşuna gecikme ekler.
+    const [inputModeration, queryEmbedding] = await Promise.all([
+      moderateText({
+        apiKey: openAiKey,
+        model: Deno.env.get("OPENAI_MODEL_MODERATION") ?? "omni-moderation-latest",
+        text: body.input.text,
+      }),
+      embedQuery({ apiKey: openAiKey, text: body.input.text }),
+    ]);
+
     const inputDecision = decideSafety(inputModeration, "input");
 
     if (inputDecision.action === "block" || inputDecision.action === "crisis") {
@@ -141,11 +150,12 @@ Deno.serve(async (request) => {
     // 9 ─ canon
     const canon = buildCanonContext(context, body.directorMode);
 
-    // 10 ─ hafıza seçimi
-    const memories = selectRelevantMemories({
-      memories: context.memories,
+    // 10 ─ hafıza getirme (semantik arama; embedding yoksa düşüş modu)
+    const memories = await retrieveMemories({
+      admin,
+      context,
       activeCharacterSlugs: canon.activeCharacterSlugs,
-      currentTurn: context.turnNumber,
+      queryEmbedding,
     });
 
     // 11 ─ prompt
@@ -254,6 +264,18 @@ Deno.serve(async (request) => {
           failure_code: error instanceof OpenAIError ? error.code : "generation_failed",
         })
         .eq("id", turnId);
+
+      await track(admin, {
+        userId: user.id,
+        sessionId: body.sessionId,
+        event: "turn_failed",
+        properties: {
+          story_slug: context.story.slug,
+          scene_slug: context.currentScene.slug,
+          error_code: error instanceof OpenAIError ? error.code : "generation_failed",
+          model_tier: tier,
+        },
+      });
 
       throw new AppError("AI_GENERATION_FAILED", "Sahne şu an oluşturulamadı. Tekrar dener misin?", {
         canRetry: true,
@@ -427,8 +449,42 @@ Deno.serve(async (request) => {
       tier,
       repairCount,
       latencyMs: generation.usage.latencyMs,
+      semanticMemory: memories.usedSemanticSearch,
       dropped: validation.droppedProposals,
     });
+
+    await track(admin, {
+      userId: user.id,
+      sessionId: body.sessionId,
+      event: "turn_completed",
+      properties: {
+        story_slug: context.story.slug,
+        scene_slug: context.currentScene.slug,
+        turn_number: context.turnNumber + 1,
+        input_type: body.input.type,
+        director_mode: body.directorMode,
+        model_tier: tier,
+        canon_repaired: repairCount > 0,
+        semantic_memory: memories.usedSemanticSearch,
+        latency_bucket: latencyBucket(generation.usage.latencyMs),
+        is_subscriber: context.isPremium,
+        dropped_proposals: validation.droppedProposals.length,
+      },
+    });
+
+    if (episodeBoundary?.completedEpisode) {
+      await track(admin, {
+        userId: user.id,
+        sessionId: body.sessionId,
+        event: "episode_completed",
+        properties: {
+          story_slug: context.story.slug,
+          episode_slug: episodeBoundary.completedEpisode.slug,
+          next_locked: episodeBoundary.isLocked,
+          is_story_end: episodeBoundary.isStoryEnd,
+        },
+      });
+    }
 
     return jsonResponse({
       turnNumber: context.turnNumber + 1,

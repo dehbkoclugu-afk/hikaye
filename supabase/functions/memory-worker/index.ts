@@ -145,6 +145,11 @@ async function processCompactionQueue(
           .in("id", toDeactivate);
       }
 
+      // Özet: pasifleştirilen anılar prompt'tan çıkıyor, ama olan biten
+      // tamamen kaybolmamalı. Kararlar ve açığa çıkan gerçekler tek satırda
+      // özetlenir; uzun oturumlarda prompt'a bu satır girer.
+      await writeSummary(admin, sessionId, upToTurn, memories ?? []);
+
       await admin.rpc("pgmq_delete", {
         queue_name: "memory_compaction",
         msg_id: message.msg_id,
@@ -163,6 +168,40 @@ async function processCompactionQueue(
 
   return processed;
 }
+
+/**
+ * Dönem özeti.
+ *
+ * LLM ÇAĞRISI YAPMAZ. Karar ve açığa çıkma türündeki anıları sıraya dizmek,
+ * bir modele "bunları özetle" demekten hem ucuz hem daha güvenilir: özet
+ * uydurmaz, yalnızca olanları listeler. Model tabanlı özet gerekirse
+ * (çok uzun oturumlar) ayrı bir adım olarak eklenir.
+ */
+async function writeSummary(
+  admin: ReturnType<typeof serviceClient>,
+  sessionId: string,
+  upToTurn: number,
+  memories: { content: string; memory_type: string; turn_number: number }[],
+): Promise<void> {
+  const significant = memories
+    .filter((m) => ["decision", "revelation", "promise", "conflict"].includes(m.memory_type))
+    .sort((a, b) => a.turn_number - b.turn_number)
+    .map((m) => m.content);
+
+  if (significant.length === 0) return;
+
+  const from = Math.max(0, upToTurn - COMPACTION_WINDOW);
+  const summary = significant.slice(-12).join(" ");
+
+  await admin.from("session_summaries").upsert({
+    session_id: sessionId,
+    covers_from_turn: from,
+    covers_to_turn: upToTurn,
+    summary: summary.slice(0, 2000),
+  }, { onConflict: "session_id,covers_from_turn,covers_to_turn" });
+}
+
+const COMPACTION_WINDOW = 12;
 
 /** "Kahve içmiyor" ve "kahve sevmiyor" aynı tercihtir. */
 function normalizeKey(content: string): string {

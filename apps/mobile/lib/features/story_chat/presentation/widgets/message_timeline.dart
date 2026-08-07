@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/entities/story_turn.dart';
+import 'message_actions_sheet.dart';
 
 /// Sahne akışı: anlatım, diyalog ve iç düşünce görsel olarak AYRIŞIR.
 /// Her şey WhatsApp balonu gibi görünürse ürün mesajlaşma uygulamasına döner.
@@ -9,12 +10,14 @@ class MessageTimeline extends StatelessWidget {
     required this.messages,
     required this.isGenerating,
     required this.onPinMessage,
+    required this.onReportMessage,
     super.key,
   });
 
   final List<StoryMessage> messages;
   final bool isGenerating;
   final void Function(String messageId) onPinMessage;
+  final void Function(String messageId, String reason) onReportMessage;
 
   @override
   Widget build(BuildContext context) {
@@ -27,8 +30,8 @@ class MessageTimeline extends StatelessWidget {
 
         final message = messages[messages.length - 1 - (isGenerating ? index - 1 : index)];
         return GestureDetector(
-          // Uzun basma → "Bunu unutma": anı Hikâye Defteri'ne sabitlenir.
-          onLongPress: message.isPlayer ? null : () => onPinMessage(message.id),
+          // Uzun basma → sabitle veya canon hatası bildir.
+          onLongPress: message.isPlayer ? null : () => _handleLongPress(context, message),
           child: switch (message.type) {
             StoryMessageType.narration => _NarrationCard(message: message),
             StoryMessageType.innerThought => _InnerThought(message: message),
@@ -38,6 +41,26 @@ class MessageTimeline extends StatelessWidget {
         );
       },
     );
+  }
+
+  Future<void> _handleLongPress(BuildContext context, StoryMessage message) async {
+    final action = await showMessageActions(context, isPinned: message.isPinned);
+    if (action == null) return;
+
+    if (action == MessageAction.pin) {
+      onPinMessage(message.id);
+      return;
+    }
+
+    final reason = action.reportReason;
+    if (reason == null) return;
+
+    onReportMessage(message.id, reason);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Teşekkürler — bu hikâyeyi düzeltmemize yardım ediyor.')),
+      );
+    }
   }
 }
 
