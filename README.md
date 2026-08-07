@@ -92,7 +92,7 @@ Hepsi bu repoda **çalıştırılarak** doğrulandı:
 | Edge Functions — 8 fonksiyon | `deno check` + `deno lint` temiz |
 | Migration'lar (31 tablo, 24 policy, hepsinde RLS) | duman testi geçiyor |
 | Flutter — analyze | 0 hata, 0 uyarı |
-| Flutter — controller testleri | 7 test geçiyor |
+| Flutter — controller + önbellek testleri | 14 test geçiyor |
 
 Henüz doğrulanmayanlar:
 

@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../app/router/app_router.dart';
+import '../../../../core/errors/failure.dart';
+import '../controllers/player_profile_controller.dart';
 
 /// Oyuncu oluşturma.
 ///
@@ -10,9 +15,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 ///
 /// Ekran üç adımdır. Uzun form kullanıcıyı hikâyeye başlamadan yorar.
 class PlayerProfileBuilderScreen extends ConsumerStatefulWidget {
-  const PlayerProfileBuilderScreen({required this.storySlug, super.key});
+  const PlayerProfileBuilderScreen({
+    required this.storySlug,
+    required this.storyId,
+    super.key,
+  });
 
   final String storySlug;
+  final String storyId;
 
   @override
   ConsumerState<PlayerProfileBuilderScreen> createState() => _State();
@@ -87,12 +97,33 @@ class _State extends ConsumerState<PlayerProfileBuilderScreen> {
       };
 
   Future<void> _submit() async {
-    // TODO(sprint-1): player_profiles insert + story-start çağrısı,
-    // ardından context.pushReplacement('/session/$sessionId').
+    final started = await ref
+        .read(playerProfileControllerProvider(widget.storyId).notifier)
+        .submit(buildProfilePayload());
+
+    if (!mounted || started == null) return;
+
+    // pushReplacement: kullanıcı sahneden geri gelince profil formuna değil,
+    // hikâye detayına dönmeli.
+    context.pushReplacement(AppRoutes.sessionPath(started.sessionId));
   }
 
   @override
   Widget build(BuildContext context) {
+    final submission = ref.watch(playerProfileControllerProvider(widget.storyId));
+
+    ref.listen(playerProfileControllerProvider(widget.storyId), (previous, next) {
+      final error = next.error;
+      if (error == null) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            error is AppFailure ? error.userMessage : 'Hikâye başlatılamadı.',
+          ),
+        ),
+      );
+    });
+
     return Scaffold(
       appBar: AppBar(
         title: Text('Adım ${_step + 1}/3'),
@@ -109,8 +140,14 @@ class _State extends ConsumerState<PlayerProfileBuilderScreen> {
       bottomNavigationBar: Padding(
         padding: const EdgeInsets.all(16),
         child: FilledButton(
-          onPressed: _canContinue ? _next : null,
-          child: Text(_step == 2 ? 'Hikâyeye başla' : 'Devam'),
+          onPressed: _canContinue && !submission.isLoading ? _next : null,
+          child: submission.isLoading
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(_step == 2 ? 'Hikâyeye başla' : 'Devam'),
         ),
       ),
     );

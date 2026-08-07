@@ -17,14 +17,26 @@ class StoryChatRepositoryImpl implements StoryChatRepository {
       final rows = await _remote.fetchMessages(sessionId);
       final messages = rows.map(_local.rowToMessage).toList();
 
+      final story = session['stories'];
+      final storySlug =
+          (story is List ? (story.first as Map)['slug'] : (story as Map)['slug']) as String;
+      final turnNumber = session['turn_number'] as int;
+      final stateVersion = session['state_version'] as int;
+
       // Çevrimdışı okuma için önbelleğe al.
       await _local.cacheMessages(sessionId, rows);
+      await _local.cacheSession(
+        sessionId: sessionId,
+        storySlug: storySlug,
+        turnNumber: turnNumber,
+        stateVersion: stateVersion,
+      );
 
       return StorySessionSnapshot(
         sessionId: sessionId,
-        storySlug: session['stories']['slug'] as String,
-        turnNumber: session['turn_number'] as int,
-        stateVersion: session['state_version'] as int,
+        storySlug: storySlug,
+        turnNumber: turnNumber,
+        stateVersion: stateVersion,
         messages: messages,
         choices: const [],
       );
@@ -58,6 +70,7 @@ class StoryChatRepositoryImpl implements StoryChatRepository {
     final result = dto.toDomain(characterNames: names);
 
     await _local.appendMessages(sessionId, result.messages);
+    await _local.updateProgress(sessionId, result.turnNumber, result.stateVersion);
     return result;
   }
 
@@ -66,6 +79,7 @@ class StoryChatRepositoryImpl implements StoryChatRepository {
     final memoryId = await _local.memoryIdForMessage(messageId);
     if (memoryId == null) return;
     await _remote.correctMemory(memoryId: memoryId, action: 'pin');
+    await _local.markPinned(messageId);
   }
 
   @override

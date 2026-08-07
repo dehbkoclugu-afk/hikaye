@@ -7,7 +7,9 @@ import '../../features/checkpoints/presentation/screens/branch_timeline_screen.d
 import '../../features/discovery/presentation/screens/discovery_screen.dart';
 import '../../features/paywall/presentation/screens/paywall_screen.dart';
 import '../../features/player_profile/presentation/screens/player_profile_builder_screen.dart';
+import '../../features/story_chat/presentation/screens/episode_summary_screen.dart';
 import '../../features/story_chat/presentation/screens/story_chat_screen.dart';
+import '../../features/story_detail/presentation/screens/story_detail_screen.dart';
 import '../../features/story_journal/presentation/screens/story_journal_screen.dart';
 
 /// Yönlendirme.
@@ -25,6 +27,8 @@ abstract final class AppRoutes {
   static const session = '/session/:sessionId';
   static const journal = '/session/:sessionId/journal';
   static const timeline = '/session/:sessionId/timeline';
+  static const freeChat = '/session/:sessionId/chat';
+  static const episodeSummary = '/session/:sessionId/summary';
   static const paywall = '/paywall';
   static const support = '/support';
   static const settings = '/settings';
@@ -32,6 +36,8 @@ abstract final class AppRoutes {
   static String sessionPath(String id) => '/session/$id';
   static String journalPath(String id) => '/session/$id/journal';
   static String timelinePath(String id) => '/session/$id/timeline';
+  static String freeChatPath(String id) => '/session/$id/chat';
+  static String episodeSummaryPath(String id) => '/session/$id/summary';
 }
 
 GoRouter createRouter() {
@@ -57,10 +63,21 @@ GoRouter createRouter() {
         builder: (context, state) => const DiscoveryScreen(),
       ),
       GoRoute(
-        path: AppRoutes.playerProfile,
-        builder: (context, state) => PlayerProfileBuilderScreen(
-          storySlug: state.pathParameters['slug']!,
+        path: AppRoutes.storyDetail,
+        builder: (context, state) => StoryDetailScreen(
+          slug: state.pathParameters['slug']!,
         ),
+        routes: [
+          GoRoute(
+            path: 'profile',
+            builder: (context, state) => PlayerProfileBuilderScreen(
+              storySlug: state.pathParameters['slug']!,
+              // Hikâye id'si detay ekranından taşınır; slug'dan tekrar sorgu
+              // yapmaya gerek yok.
+              storyId: state.extra! as String,
+            ),
+          ),
+        ],
       ),
       GoRoute(
         path: AppRoutes.session,
@@ -80,6 +97,20 @@ GoRouter createRouter() {
               sessionId: state.pathParameters['sessionId']!,
             ),
           ),
+          GoRoute(
+            path: 'summary',
+            builder: (context, state) {
+              final args = (state.extra as Map<String, dynamic>?) ?? const {};
+              return EpisodeSummaryScreen(
+                sessionId: state.pathParameters['sessionId']!,
+                episodeTitle: args['episodeTitle'] as String? ?? 'Bölüm',
+                nextEpisodeTitle: args['nextEpisodeTitle'] as String?,
+                nextEpisodeLocked: args['locked'] as bool? ?? false,
+                unlockCostCrystals: args['cost'] as int? ?? 0,
+              );
+            },
+          ),
+          // TODO(sprint-2): 'chat' — bölüm dışı serbest karakter sohbeti
         ],
       ),
       GoRoute(
