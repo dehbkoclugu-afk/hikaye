@@ -1,0 +1,77 @@
+{
+  "slug": "arrival_gate",
+  "episodeSlug": "ep_01",
+  "sceneType": "intro",
+  "orderIndex": 1,
+  "entryCondition": {},
+  "completionCondition": { "beatCompleted": "beat_first_night_offer" },
+  "directorConfig": {
+    "location": "Halikarnas Akademisi ana kapısı, gece",
+    "participants": ["player", "kaan", "dekan"],
+    "openingEmotion": "exposed",
+    "targetEmotion": "wary_curiosity",
+    "endingEmotion": "unease",
+    "minimumTurns": 4,
+    "maximumTurns": 10,
+    "requiredBeats": ["beat_dean_welcome", "beat_first_night_offer"],
+    "forbiddenReveals": ["why_they_took_you", "kaan_was_human", "mira_plan"],
+    "nextSceneSlug": "library_night",
+    "checkpointLabel": "Kabul"
+  },
+  "staticOpening": {
+    "narration": "Kapı senin arkandan kapanıyor ve ses çıkarmıyor — bu kadar ağır bir şey nasıl sessiz kapanır, anlamıyorsun. Avluda otuz kişi var. Otuzu da nefes almıyor.",
+    "messages": [
+      { "characterSlug": "dekan", "text": "Halikarnas'a hoş geldin. Merak etme, ilk gece herkes biraz solgun görünür.", "emotion": "amused" }
+    ],
+    "choices": [
+      { "id": "gate_safe", "label": "Teşekkür et ve sus.", "tone": "safe", "inputType": "dialogue" },
+      { "id": "gate_bold", "label": "\"Neden buradayım?\"", "tone": "bold", "inputType": "dialogue" },
+      { "id": "gate_unexpected", "label": "Kalabalığı say. Kaç kişi sana bakıyor?", "tone": "unexpected", "inputType": "action" }
+    ]
+  },
+  "beats": [
+    {
+      "slug": "beat_dean_welcome",
+      "description": "Dekan oyuncuyu kalabalığa 'konuğumuz' diye tanıtır. Kimse alkışlamaz.",
+      "priority": 100,
+      "isRequired": true,
+      "triggerCondition": { "sceneTurnNumber": { "gte": 1 } },
+      "effects": {
+        "setFlags": { "met_dean": true },
+        "metricChanges": { "dekan_fear": 4 },
+        "addMemories": [
+          {
+            "memoryType": "world_event",
+            "content": "Dekan seni akademiye 'konuk' olarak tanıttı.",
+            "importance": 0.8,
+            "emotionalWeight": -0.4,
+            "visibilityScope": ["player", "dekan", "kaan"]
+          }
+        ]
+      }
+    },
+    {
+      "slug": "beat_first_night_offer",
+      "description": "Kaan, oyuncuya kendi kanadında bir oda teklif eder. Bu bir nezaket değil, bir sahiplenmedir ve herkes bunu anlar.",
+      "priority": 90,
+      "isRequired": true,
+      "triggerCondition": {
+        "all": [{ "beatCompleted": "beat_dean_welcome" }, { "sceneTurnNumber": { "gte": 3 } }]
+      },
+      "effects": {
+        "setFlags": { "kaan_claimed_you": true },
+        "metricChanges": { "kaan_attraction": 3, "kaan_respect": 2, "dekan_resentment": 5 },
+        "openThreads": ["why_did_he_do_that"],
+        "addMemories": [
+          {
+            "memoryType": "decision",
+            "content": "Kaan konsey önünde seni sahiplendi.",
+            "importance": 1.0,
+            "emotionalWeight": 0.3,
+            "visibilityScope": ["player", "kaan", "dekan"]
+          }
+        ]
+      }
+    }
+  ]
+}

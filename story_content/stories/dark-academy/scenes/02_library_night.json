@@ -1,0 +1,243 @@
+{
+  "slug": "library_night",
+  "episodeSlug": "ep_01",
+  "sceneType": "dialogue",
+  "orderIndex": 2,
+  "entryCondition": {
+    "flag": {
+      "key": "met_dean",
+      "equals": true
+    }
+  },
+  "completionCondition": {
+    "beatCompleted": "beat_choose_side"
+  },
+  "directorConfig": {
+    "location": "Akademi kütüphanesi, sabaha karşı",
+    "participants": [
+      "player",
+      "mira"
+    ],
+    "openingEmotion": "isolation",
+    "targetEmotion": "unexpected_warmth",
+    "endingEmotion": "decision",
+    "minimumTurns": 4,
+    "maximumTurns": 10,
+    "requiredBeats": [
+      "beat_mira_finds_you",
+      "beat_choose_side"
+    ],
+    "forbiddenReveals": [
+      "why_they_took_you",
+      "kaan_was_human",
+      "mira_plan"
+    ],
+    "nextSceneSlug": null,
+    "checkpointLabel": "Kütüphane",
+    "nextSceneOptions": [
+      "blood_pact",
+      "canal_run"
+    ]
+  },
+  "staticOpening": {
+    "narration": "Uyuyamıyorsun. Kütüphanede tek bir lamba yanıyor ve altında nefes alan biri var — bu binada bunun ne kadar tuhaf olduğunu artık biliyorsun.",
+    "messages": [
+      {
+        "characterSlug": "mira",
+        "text": "Sen o insansın. Pardon — kabalık ettim. Ben de o insanım. İkinci sınıf vatandaşlar kulübüne hoş geldin.",
+        "emotion": "amused"
+      }
+    ],
+    "choices": [
+      {
+        "id": "lib_safe",
+        "label": "Gülümse, yanına otur.",
+        "tone": "safe",
+        "inputType": "action"
+      },
+      {
+        "id": "lib_bold",
+        "label": "\"Burada güvenebileceğim biri var mı?\"",
+        "tone": "bold",
+        "inputType": "dialogue"
+      },
+      {
+        "id": "lib_thought",
+        "label": "İçinden ne geçtiğini yaz.",
+        "tone": "vulnerable",
+        "inputType": "inner_thought"
+      }
+    ]
+  },
+  "beats": [
+    {
+      "slug": "beat_mira_finds_you",
+      "description": "Mira oyuncuya akademinin gerçek kurallarını anlatır: hangi koridorlar, hangi saatler, kimden uzak durulur.",
+      "priority": 100,
+      "isRequired": true,
+      "triggerCondition": {
+        "sceneTurnNumber": {
+          "gte": 1
+        }
+      },
+      "effects": {
+        "setFlags": {
+          "met_mira": true
+        },
+        "metricChanges": {
+          "mira_trust": 6
+        },
+        "revealSecrets": [
+          "council_vote"
+        ],
+        "addMemories": [
+          {
+            "memoryType": "revelation",
+            "content": "Mira, konseyin kabulünü üç oy farkla onayladığını söyledi.",
+            "importance": 0.9,
+            "emotionalWeight": -0.3,
+            "visibilityScope": [
+              "player",
+              "mira"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "slug": "beat_choose_side",
+      "description": "Oyuncu bir taraf seçer: Kaan'ın korumasına yaslanmak ya da Mira ile kaçış planına girmek. Seçim hikâyenin kalanını ikiye ayırır.",
+      "priority": 90,
+      "isRequired": true,
+      "triggerCondition": {
+        "all": [
+          {
+            "beatCompleted": "beat_mira_finds_you"
+          },
+          {
+            "sceneTurnNumber": {
+              "gte": 4
+            }
+          }
+        ]
+      },
+      "effects": {
+        "setEmotionalPhase": "committed",
+        "addMemories": [
+          {
+            "memoryType": "decision",
+            "content": "Kütüphanede bir taraf seçtin.",
+            "importance": 1.0,
+            "emotionalWeight": 0.4,
+            "visibilityScope": [
+              "player",
+              "mira"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "slug": "beat_side_kaan",
+      "description": "Oyuncu Mira'ya yaklaşmadıysa Kaan'ın korumasına yaslanır. Mira bunu bir ihanet gibi değil, bir kayıp gibi karşılar.",
+      "priority": 82,
+      "isRequired": false,
+      "triggerCondition": {
+        "all": [
+          {
+            "beatCompleted": "beat_mira_finds_you"
+          },
+          {
+            "not": {
+              "flag": {
+                "key": "route_mira",
+                "equals": true
+              }
+            }
+          },
+          {
+            "metric": {
+              "key": "mira_trust",
+              "lte": 9
+            }
+          }
+        ]
+      },
+      "effects": {
+        "setFlags": {
+          "route_kaan": true
+        },
+        "completeBeats": [
+          "beat_choose_side"
+        ],
+        "metricChanges": {
+          "kaan_trust": 8,
+          "mira_resentment": 4
+        },
+        "addMemories": [
+          {
+            "memoryType": "decision",
+            "content": "Kaan'ın tarafını seçtin.",
+            "importance": 1.0,
+            "emotionalWeight": 0.3,
+            "visibilityScope": [
+              "player",
+              "mira"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "slug": "beat_side_mira",
+      "description": "Oyuncu Mira'ya güvendiyse kaçış planına girer. Bu, Kaan'ın sahiplenmesini reddetmek demektir.",
+      "priority": 81,
+      "isRequired": false,
+      "triggerCondition": {
+        "all": [
+          {
+            "beatCompleted": "beat_mira_finds_you"
+          },
+          {
+            "not": {
+              "flag": {
+                "key": "route_kaan",
+                "equals": true
+              }
+            }
+          },
+          {
+            "metric": {
+              "key": "mira_trust",
+              "gte": 10
+            }
+          }
+        ]
+      },
+      "effects": {
+        "setFlags": {
+          "route_mira": true
+        },
+        "completeBeats": [
+          "beat_choose_side"
+        ],
+        "metricChanges": {
+          "mira_trust": 10,
+          "kaan_resentment": 6
+        },
+        "addMemories": [
+          {
+            "memoryType": "decision",
+            "content": "Mira'nın tarafını seçtin.",
+            "importance": 1.0,
+            "emotionalWeight": 0.5,
+            "visibilityScope": [
+              "player",
+              "mira"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

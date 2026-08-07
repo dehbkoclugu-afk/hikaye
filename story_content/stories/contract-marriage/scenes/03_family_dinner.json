@@ -1,0 +1,134 @@
+{
+  "slug": "family_dinner",
+  "episodeSlug": "ep_02",
+  "sceneType": "confrontation",
+  "orderIndex": 3,
+  "entryCondition": {
+    "flag": {
+      "key": "contract_signed",
+      "equals": true
+    }
+  },
+  "completionCondition": {
+    "beatCompleted": "beat_family_dinner_defense"
+  },
+  "directorConfig": {
+    "location": "Arslan konağı, uzun yemek masası, cuma akşamı",
+    "participants": [
+      "player",
+      "kerem",
+      "selin",
+      "murat"
+    ],
+    "openingEmotion": "polite_hostility",
+    "targetEmotion": "public_humiliation",
+    "endingEmotion": "alliance",
+    "minimumTurns": 6,
+    "maximumTurns": 14,
+    "requiredBeats": [
+      "beat_selin_tests_player",
+      "beat_family_dinner_defense"
+    ],
+    "forbiddenReveals": [],
+    "nextSceneSlug": null,
+    "checkpointLabel": "Aile Yemeği",
+    "_comment": "kerem_childhood_connection buradan çıkarıldı: revealCondition zaten güven>=55 ve beat_family_dinner_defense şartına bağlı. Her sahnede yasaklıyken ending_stay finaline hiç ulaşılamıyordu."
+  },
+  "staticOpening": {
+    "narration": "Masada altı kişilik takım var ama dört kişisiniz. Selin Arslan senin tabağını kendi eliyle düzeltiyor; bu bir nezaket değil, bir ölçüm.",
+    "messages": [
+      {
+        "characterSlug": "selin",
+        "text": "Kerem seni anlatırken bu kadar sade olduğunu söylememişti. İltifat ediyorum, tabii.",
+        "emotion": "amused"
+      }
+    ],
+    "choices": [
+      {
+        "id": "dinner_safe",
+        "label": "Gülümse, teşekkür et.",
+        "tone": "safe",
+        "inputType": "dialogue"
+      },
+      {
+        "id": "dinner_bold",
+        "label": "\"Kerem beni anlatmak zorunda değil. Buradayım.\"",
+        "tone": "bold",
+        "inputType": "dialogue"
+      },
+      {
+        "id": "dinner_unexpected",
+        "label": "Selin'e onun anlamayacağı tek soruyu sor.",
+        "tone": "unexpected",
+        "inputType": "dialogue"
+      }
+    ]
+  },
+  "beats": [
+    {
+      "slug": "beat_selin_tests_player",
+      "description": "Selin, oyuncunun ailesini masada nazikçe küçük düşürür. Kerem müdahale etmez; bekler.",
+      "priority": 100,
+      "isRequired": true,
+      "triggerCondition": {
+        "sceneTurnNumber": {
+          "gte": 2
+        }
+      },
+      "effects": {
+        "setFlags": {
+          "met_mother": true
+        },
+        "metricChanges": {
+          "selin_resentment": 5
+        },
+        "openThreads": [
+          "selin_pressure"
+        ],
+        "addMemories": [
+          {
+            "memoryType": "conflict",
+            "content": "Selin, aile yemeğinde babanı ima ederek seni küçük düşürdü.",
+            "importance": 0.9,
+            "emotionalWeight": -0.8,
+            "visibilityScope": [
+              "player",
+              "kerem",
+              "selin",
+              "murat"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "slug": "beat_family_dinner_defense",
+      "description": "Oyuncu ya kendini savunur, ya Kerem'i savunur, ya da masadan kalkar. Üçü de hikâyeyi farklı yere taşır.",
+      "priority": 90,
+      "isRequired": true,
+      "triggerCondition": {
+        "beatCompleted": "beat_selin_tests_player"
+      },
+      "effects": {
+        "metricChanges": {
+          "kerem_trust": 8,
+          "kerem_attraction": 5
+        },
+        "setEmotionalPhase": "chosen_side",
+        "addMemories": [
+          {
+            "memoryType": "decision",
+            "content": "Aile yemeğinde tavrını açıkça belli ettin.",
+            "importance": 1.0,
+            "emotionalWeight": 0.5,
+            "visibilityScope": [
+              "player",
+              "kerem",
+              "selin"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

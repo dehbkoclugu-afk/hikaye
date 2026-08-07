@@ -1,0 +1,26 @@
+{
+  "name": "secret-chapters-tooling",
+  "private": true,
+  "type": "module",
+  "description": "İçerik doğrulama, motor testleri, simülasyon ve yayın araçları.",
+  "scripts": {
+    "test": "npm run test:engine && npm run validate:content && npm run simulate && npm run evals:dry",
+    "test:engine": "node --experimental-strip-types --test \"supabase/tests/*.test.ts\"",
+    "validate:content": "node --experimental-strip-types scripts/validate_story_content.ts",
+    "simulate": "node --experimental-strip-types scripts/run_story_simulation.ts 20",
+    "import:dry": "node --experimental-strip-types scripts/import_story_content.ts --dry-run",
+    "import": "node --experimental-strip-types scripts/import_story_content.ts",
+    "smoke:staging": "node --experimental-strip-types scripts/staging_e2e.ts",
+    "evals:dry": "node --experimental-strip-types evals/run_evals.ts --dry-run",
+    "evals": "node --experimental-strip-types evals/run_evals.ts",
+    "test:all": "npm test && npm run test:deno && npm run test:migrations",
+    "test:deno": "deno check supabase/functions/*/index.ts && deno lint",
+    "test:migrations": "bash scripts/test_migrations.sh"
+  },
+  "engines": {
+    "node": ">=22.6.0"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.112.2"
+  }
+}

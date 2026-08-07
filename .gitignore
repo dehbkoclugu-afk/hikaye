@@ -1,0 +1,31 @@
+# Dart / Flutter
+.dart_tool/
+.packages
+build/
+*.g.dart
+*.freezed.dart
+.flutter-plugins
+.flutter-plugins-dependencies
+ios/Pods/
+android/.gradle/
+
+# ortam
+.env
+.env.local
+*.pem
+
+# supabase
+supabase/.branches/
+supabase/.temp/
+
+# node
+node_modules/
+
+# editör
+.idea/
+.vscode/
+.DS_Store
+
+# deno
+deno.lock
+/node_modules/

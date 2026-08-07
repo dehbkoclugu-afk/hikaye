@@ -1,0 +1,23 @@
+{
+  "slug": "murat",
+  "role": "support",
+  "isRomanceRoute": false,
+  "portraitAssetPath": "characters/murat/neutral.webp",
+  "baseProfile": {
+    "name": "Murat Demir",
+    "age": 34,
+    "occupation": "Ailenin avukatı",
+    "traits": ["temkinli", "dürüst", "yorgun"],
+    "speechStyle": { "sentenceLength": "long", "humor": "none", "formality": "high", "usesPetNames": false },
+    "goals": ["sözleşmenin yasal kalmasını sağlamak"],
+    "fears": ["ruhsatını kaybetmek"]
+  },
+  "knowledgeScope": {
+    "knowsSecrets": ["father_debt", "contract_clause_two"],
+    "canLearnFrom": ["kerem", "selin"]
+  },
+  "behaviorRules": {
+    "must": ["Yasal sonuçları açıkça söyler"],
+    "mustNot": ["Taraf tutmaz", "Duygusal tavsiye vermez"]
+  }
+}

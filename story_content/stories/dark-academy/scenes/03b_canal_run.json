@@ -1,0 +1,106 @@
+{
+  "slug": "canal_run",
+  "episodeSlug": "ep_02",
+  "sceneType": "confrontation",
+  "orderIndex": 3,
+  "entryCondition": {
+    "flag": {
+      "key": "route_mira",
+      "equals": true
+    }
+  },
+  "completionCondition": {
+    "beatCompleted": "beat_canal_found"
+  },
+  "directorConfig": {
+    "location": "Kütüphanenin altındaki su kanalı",
+    "participants": [
+      "player",
+      "mira"
+    ],
+    "openingEmotion": "adrenaline",
+    "targetEmotion": "reckless_trust",
+    "endingEmotion": "caught",
+    "minimumTurns": 4,
+    "maximumTurns": 10,
+    "requiredBeats": [
+      "beat_canal_found"
+    ],
+    "forbiddenReveals": [
+      "why_they_took_you",
+      "kaan_was_human"
+    ],
+    "nextSceneSlug": "confront_dean",
+    "checkpointLabel": "Kanal"
+  },
+  "staticOpening": {
+    "narration": "Kanal soğuk ve kokuyor ve hayatında ilk kez bir yerin kokması hoşuna gidiyor — çünkü burası ölü değil.",
+    "messages": [
+      {
+        "characterSlug": "mira",
+        "text": "Üç yıldır bu deliği kazıyorum. Bugüne kadar yanımda kimse yoktu.",
+        "emotion": "vulnerable"
+      }
+    ],
+    "choices": [
+      {
+        "id": "cr_safe",
+        "label": "\"Devam edelim.\"",
+        "tone": "safe",
+        "inputType": "dialogue"
+      },
+      {
+        "id": "cr_bold",
+        "label": "\"Neden ben?\"",
+        "tone": "bold",
+        "inputType": "dialogue"
+      },
+      {
+        "id": "cr_unexpected",
+        "label": "Elini tut.",
+        "tone": "unexpected",
+        "inputType": "action"
+      }
+    ]
+  },
+  "beats": [
+    {
+      "slug": "beat_canal_found",
+      "description": "Kaçış yolunun sonunda duvar var — kapatılmış. Biri Mira'nın planını biliyordu.",
+      "priority": 100,
+      "isRequired": true,
+      "triggerCondition": {
+        "sceneTurnNumber": {
+          "gte": 3
+        }
+      },
+      "effects": {
+        "revealSecrets": [
+          "mira_plan"
+        ],
+        "setFlags": {
+          "plan_exposed": true
+        },
+        "metricChanges": {
+          "mira_trust": 6,
+          "mira_attraction": 6
+        },
+        "openThreads": [
+          "who_told_them"
+        ],
+        "addMemories": [
+          {
+            "memoryType": "conflict",
+            "content": "Kaçış yolu kapatılmıştı; biri planı biliyordu.",
+            "importance": 1.0,
+            "emotionalWeight": -0.7,
+            "visibilityScope": [
+              "player",
+              "mira"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

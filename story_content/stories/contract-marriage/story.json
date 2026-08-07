@@ -1,0 +1,62 @@
+{
+  "slug": "contract_marriage",
+  "version": 1,
+  "status": "published",
+  "ageRating": "17+",
+  "defaultLocale": "tr",
+  "entrySceneSlug": "boardroom_contract",
+  "isPremium": false,
+  "freeEpisodeCount": 2,
+  "estimatedMinutes": 75,
+  "config": {
+    "metrics": ["trust", "attraction", "respect", "resentment"],
+    "checkpointEveryScene": true
+  },
+  "localizations": {
+    "tr": {
+      "title": "Anlaşmalı Evlilik",
+      "description": "Babanın borcu, onun şirketi ve bir yıllık bir sözleşme. Kimse bunun gerçek olmasını beklemiyordu.",
+      "shortHook": "Bir yıl. Sen eşimi oynayacaksın, ben şirketi kurtaracağım.",
+      "tags": ["anlaşmalı evlilik", "zengin varis", "yavaş yanan", "düşmandan sevgiliye"]
+    }
+  },
+  "episodes": [
+    { "slug": "ep_01", "orderIndex": 1, "title": "Sözleşme", "isFree": true, "unlockCostCrystals": 0 },
+    { "slug": "ep_02", "orderIndex": 2, "title": "Aile Yemeği", "isFree": true, "unlockCostCrystals": 0 },
+    { "slug": "ep_03", "orderIndex": 3, "title": "Aynı Çatı", "isFree": false, "unlockCostCrystals": 120 }
+  ],
+  "endings": [
+    {
+      "slug": "ending_stay",
+      "title": "Sözleşmeyi Yak",
+      "summary": "Sözleşme biter, siz kalırsınız.",
+      "priority": 30,
+      "condition": {
+        "all": [
+          { "metric": { "key": "kerem_trust", "gte": 60 } },
+          { "metric": { "key": "kerem_attraction", "gte": 60 } },
+          { "secretRevealed": "kerem_childhood_connection" }
+        ]
+      }
+    },
+    {
+      "slug": "ending_walk_away",
+      "title": "Kendi Adını Geri Al",
+      "summary": "Borcu ödersin, gidersin. Bu sefer kendi kararınla.",
+      "priority": 20,
+      "condition": {
+        "all": [
+          { "metric": { "key": "kerem_respect", "gte": 50 } },
+          { "metric": { "key": "kerem_attraction", "lte": 40 } }
+        ]
+      }
+    },
+    {
+      "slug": "ending_cold_contract",
+      "title": "Sadece İş",
+      "summary": "Bir yıl dolar. İkiniz de hiçbir şey söylemezsiniz.",
+      "priority": 10,
+      "condition": { "always": true }
+    }
+  ]
+}
