@@ -14,14 +14,25 @@ değişkenleri kullanılır.
 `deploy-supabase` workflow'u staging/production GitHub Environment seçilerek
 elle başlatılır. Her environment şu secret'ları taşır: `SUPABASE_ACCESS_TOKEN`,
 `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`, `SUPABASE_URL`,
-`SUPABASE_SERVICE_ROLE_KEY`. Staging ayrıca canlı E2E smoke testi için
-`SUPABASE_ANON_KEY` taşır. Production environment'ına GitHub deployment approval
-kuralı eklenir; kod tarafında ayrı bir bypass yoktur.
+`SUPABASE_SERVICE_ROLE_KEY` ve `OPENAI_API_KEY`. Staging ayrıca canlı E2E smoke
+testi için `SUPABASE_ANON_KEY` taşır. `REVENUECAT_WEBHOOK_SECRET`, webhook gerçek
+ortamda etkinleştirildiğinde aynı environment'a eklenir. Production environment'ına
+GitHub deployment approval kuralı eklenir; kod tarafında ayrı bir bypass yoktur.
+
+OpenAI model seçimi GitHub Environment variable'larıyla override edilebilir:
+`OPENAI_MODEL_ECONOMY`, `OPENAI_MODEL_STANDARD`, `OPENAI_MODEL_PREMIUM`. Variable
+verilmezse doğrulanmış staging varsayılanları sırasıyla `gpt-5.6-luna`,
+`gpt-5.6-terra` ve `gpt-5.6-sol` olur. Standart API token maliyetlerinin telemetry
+varsayılanları da bu üçlüyle eşleştirilmiştir; model override ediliyorsa
+`OPENAI_COST_<TIER>_IN`, `OPENAI_COST_<TIER>_OUT` ve
+`OPENAI_COST_<TIER>_CACHED` değerleri de birlikte güncellenmelidir.
 
 Deploy migration'ları uygular, doğrulanmış hikâye içeriğini idempotent biçimde
-import eder ve Edge Function'ları yayınlar. `staging-e2e` workflow'u geçici bir
-kullanıcıyla gerçek `story-start → story-turn` turu çalıştırır ve kullanıcıyı
-koşu sonunda siler.
+import eder, OpenAI runtime config'ini `supabase secrets set` ile hedef projeye
+senkronlar ve Edge Function'ları yayınlar. Böylece aynı API key/model config'inin
+GitHub ve Supabase panellerine iki kez elle girilmesi gerekmez. `staging-e2e`
+workflow'u geçici bir kullanıcıyla gerçek `story-start → story-turn` turu çalıştırır
+ve kullanıcıyı koşu sonunda siler.
 
 ## Hesap silme ve veri saklama
 

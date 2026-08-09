@@ -37,23 +37,23 @@ export function loadModelConfig(env: Record<string, string | undefined>): Record
   return {
     economy: {
       id: required(env, "OPENAI_MODEL_ECONOMY"),
-      inputCostPerMillion: num(env.OPENAI_COST_ECONOMY_IN, 0.15),
+      inputCostPerMillion: num(env.OPENAI_COST_ECONOMY_IN, 0.10),
       outputCostPerMillion: num(env.OPENAI_COST_ECONOMY_OUT, 0.60),
-      cachedInputCostPerMillion: num(env.OPENAI_COST_ECONOMY_CACHED, 0.075),
+      cachedInputCostPerMillion: num(env.OPENAI_COST_ECONOMY_CACHED, 0.01),
       maxOutputTokens: 1200,
     },
     standard: {
       id: required(env, "OPENAI_MODEL_STANDARD"),
-      inputCostPerMillion: num(env.OPENAI_COST_STANDARD_IN, 2.5),
-      outputCostPerMillion: num(env.OPENAI_COST_STANDARD_OUT, 10),
-      cachedInputCostPerMillion: num(env.OPENAI_COST_STANDARD_CACHED, 1.25),
+      inputCostPerMillion: num(env.OPENAI_COST_STANDARD_IN, 1.00),
+      outputCostPerMillion: num(env.OPENAI_COST_STANDARD_OUT, 6.00),
+      cachedInputCostPerMillion: num(env.OPENAI_COST_STANDARD_CACHED, 0.10),
       maxOutputTokens: 2000,
     },
     premium: {
       id: required(env, "OPENAI_MODEL_PREMIUM"),
-      inputCostPerMillion: num(env.OPENAI_COST_PREMIUM_IN, 15),
-      outputCostPerMillion: num(env.OPENAI_COST_PREMIUM_OUT, 60),
-      cachedInputCostPerMillion: num(env.OPENAI_COST_PREMIUM_CACHED, 7.5),
+      inputCostPerMillion: num(env.OPENAI_COST_PREMIUM_IN, 2.50),
+      outputCostPerMillion: num(env.OPENAI_COST_PREMIUM_OUT, 15.00),
+      cachedInputCostPerMillion: num(env.OPENAI_COST_PREMIUM_CACHED, 0.25),
       maxOutputTokens: 2400,
     },
   };
